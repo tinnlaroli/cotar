@@ -1,0 +1,46 @@
+# Contexto de la conversación de diseño (22 dic 2026)
+
+Resumen para continuar en otra sesión. La transcripción completa está en `conversacion/2026-12-22-diseno-mvp.zip` (excluida de git). Toda la app vive en `C:\Users\Hp Martin\Documents\00_Dev\cotar`.
+
+## Lo que se pidió
+
+Diseñar y construir el MVP de **Cotar**, PWA mobile-first para gestión visual, archivo y comparación de remodelaciones y obras, con base escalable a SaaS multi-tenant. Requisito transversal: seguridad con SSDLC y OWASP.
+
+- **Uso inmediato:** remodelaciones por etapas (Impermeabilización, Techo, Entrada, Cuartos, Limpieza, Pintura), respaldo en la nube para liberar el teléfono, evidencia para Infonavit y supervisión de obras de terceros.
+- **Futuro:** arquitectos, contratistas, ingenieros civiles y administradores con varios proyectos y clientes.
+- **Identidad cerrada, no cambiar:** los 8 tokens CSS (en `02-arquitectura-y-api.md`); Quicksand 600–700 en títulos; Manrope 400–600 en cuerpo, con `.tabular` en fechas, folios y conteos.
+- **Estilo:** limpio, sobrio, Swiss/orgánico; botones de 44×44 px o más; estados vacíos con guía; indicador claro de respaldo.
+- **MVP:** proyectos y etapas; fotos Antes/Proceso/Después con destacadas y privadas; comparador deslizable por pares; fecha EXIF con `exifr`, editable; subida firmada a Cloudinary; enlace público de solo lectura revocable; PWA y papelera. Agregados después por la persona: descarga de la obra en ZIP por etapa y detección de fotos repetidas.
+- **Fase 2:** reporte PDF, cola offline con IndexedDB, cámara con superposición del "Antes".
+- **Entregables:** esquema SQL, arquitectura y API, pantallas y componentes, plan de 3 sprints con corte a v2.
+
+## Estado
+
+- Los cuatro entregables y `04-seguridad.md` están escritos.
+- Sprint 1 construido y probado en local contra PostgreSQL 18 y la cuenta real de Cloudinary. Falta publicarlo y probarlo en teléfonos.
+- El CI está escrito, pero no ha corrido: el repositorio es solo local.
+
+## Confirmado por la persona
+
+- Agregar al MVP la descarga en ZIP y la detección de repetidas (22 dic 2026).
+- Quiere hosting gratuito. Propuesta sin confirmar: Render, Neon, Resend y Cloudflare R2 para la segunda copia.
+- Ya abrió su cuenta de Cloudinary.
+
+## Decisiones propuestas por Claude
+
+Aprobadas por la persona al iniciar el Sprint 1 (22 dic 2026), junto con dos correcciones: no sugerir borrar fotos del teléfono hasta tener la segunda copia, y avisar que el enlace público muestra la descripción del proyecto y los textos y fechas de las fotos.
+
+| Decisión | Motivo |
+|---|---|
+| Cloudinary `authenticated`; imágenes públicas por proxy de la API | Evita filtrar el original con GPS y hace efectiva la revocación |
+| "Respaldada" solo tras verificar en Cloudinary | La persona borrará su copia confiando en ese aviso |
+| Acceso con código de 6 dígitos por correo | Sin contraseñas; funciona en la PWA instalada en iPhone |
+| Fastify, Zod y `pg`, en un solo origen | El backend no estaba definido |
+| RLS y tres roles de base | Aislamiento aunque falle la API |
+| Acentos solo como relleno | No alcanzan contraste para texto |
+| Columnas `[+]` y tablas de soporte | Motivo en `001_init.sql` |
+
+## Pendiente
+
+- **De la persona:** elegir logo (`marca/conceptos.png`; la A se usa de forma provisional); abrir cuentas de Render, Neon y Resend para publicar; revisar qué pide Infonavit; validar el aviso de privacidad con una persona abogada.
+- **Siguiente paso:** publicar y cerrar la puerta de salida del Sprint 1 en `05-plan.md`.

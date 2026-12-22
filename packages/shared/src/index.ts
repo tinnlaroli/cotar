@@ -1,0 +1,121 @@
+// Contratos de la API. Un solo esquema valida formulario, petición y respuesta.
+import { z } from 'zod';
+
+export const SUGGESTED_STAGES = [
+  'Impermeabilización', 'Techo', 'Entrada', 'Cuartos', 'Limpieza', 'Pintura',
+] as const;
+
+export const UPLOAD_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'] as const;
+export const PHOTO_TYPES = ['BEFORE', 'PROGRESS', 'AFTER'] as const;
+export const TAKEN_AT_SOURCES = ['EXIF', 'FILE', 'UPLOAD', 'MANUAL'] as const;
+export const STAGE_STATUSES = ['TODO', 'IN_PROGRESS', 'DONE'] as const;
+
+export const MIN_TAKEN_AT = Date.UTC(1990, 0, 1);
+/** Margen para relojes adelantados y zonas horarias mal configuradas. */
+export const FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
+
+const uuid = z.uuid();
+const name = z.string().trim().min(1, 'Escribe un nombre.').max(120, 'Usa 120 caracteres o menos.');
+const optionalText = (max: number) => z.string().trim().max(max).optional();
+
+export const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Revisa el correo.'));
+
+// ── Entrada (estricta: un campo desconocido se rechaza) ──
+export const requestCodeBody = z.strictObject({ email });
+export const verifyCodeBody = z.strictObject({
+  email,
+  code: z.string().regex(/^\d{6}$/, 'El código tiene 6 dígitos.'),
+  name: name.optional(),
+});
+export const updateMeBody = z.strictObject({ name });
+export const createProjectBody = z.strictObject({
+  name,
+  description: optionalText(2000),
+  location: optionalText(300),
+  stages: z.array(name).max(30).optional(),
+});
+export const createStageBody = z.strictObject({ name });
+export const createUploadsBody = z.strictObject({
+  files: z.array(z.strictObject({
+    clientId: z.string().min(1).max(64),
+    mime: z.enum(UPLOAD_MIMES),
+    bytes: z.int().positive(),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    allowDuplicate: z.boolean().optional(),
+  })).min(1).max(20),
+});
+export const confirmUploadBody = z.strictObject({
+  type: z.enum(PHOTO_TYPES),
+  caption: optionalText(500),
+  takenAt: z.iso.datetime({ offset: true }).refine((v) => {
+    const t = Date.parse(v);
+    return t >= MIN_TAKEN_AT && t <= Date.now() + FUTURE_TOLERANCE_MS;
+  }, 'La fecha debe estar entre 1990 y hoy.'),
+  takenAtSource: z.enum(TAKEN_AT_SOURCES),
+  isPrivate: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  isOriginal: z.boolean(),
+});
+export const idParams = z.strictObject({ id: uuid });
+export const listPhotosQuery = z.strictObject({
+  type: z.enum(PHOTO_TYPES).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  cursor: z.string().max(200).optional(),
+});
+
+// ── Salida (lo que no esté aquí se descarta antes de responder) ──
+export const user = z.object({ id: uuid, name: z.string(), email: z.string() });
+export const sessionResponse = z.object({ user });
+export const meResponse = z.object({
+  user,
+  usage: z.object({ bytes: z.number(), limitBytes: z.number() }),
+  maxUploadBytes: z.number(),
+});
+export const projectSummary = z.object({
+  id: uuid, name: z.string(), location: z.string().nullable(), createdAt: z.string(),
+  stagesTotal: z.number(), stagesDone: z.number(), photosTotal: z.number(),
+  coverUrl: z.string().nullable(),
+});
+export const projectsResponse = z.object({ items: z.array(projectSummary) });
+export const stageSummary = z.object({
+  id: uuid, name: z.string(), status: z.enum(STAGE_STATUSES),
+  photosTotal: z.number(), coverUrl: z.string().nullable(),
+});
+export const projectDetail = z.object({
+  id: uuid, name: z.string(), description: z.string().nullable(), location: z.string().nullable(),
+  stages: z.array(stageSummary),
+});
+export const stageDetail = z.object({
+  id: uuid, projectId: uuid, projectName: z.string(), name: z.string(), status: z.enum(STAGE_STATUSES),
+  counts: z.object({ BEFORE: z.number(), PROGRESS: z.number(), AFTER: z.number() }),
+});
+export const photo = z.object({
+  id: uuid, stageId: uuid, type: z.enum(PHOTO_TYPES), caption: z.string().nullable(),
+  takenAt: z.string(), takenAtSource: z.enum(TAKEN_AT_SOURCES), uploadedAt: z.string(),
+  isFeatured: z.boolean(), isPrivate: z.boolean(), isOriginal: z.boolean(),
+  width: z.number(), height: z.number(), thumbUrl: z.string(), viewUrl: z.string(),
+});
+export const photosResponse = z.object({ items: z.array(photo), nextCursor: z.string().nullable() });
+export const uploadTicket = z.object({
+  clientId: z.string(), uploadId: uuid, uploadUrl: z.string(),
+  fields: z.record(z.string(), z.string()),
+});
+export const duplicateInfo = z.object({
+  clientId: z.string(), photoId: uuid, stageId: uuid, stageName: z.string(), inTrash: z.boolean(),
+});
+export const createUploadsResponse = z.object({
+  uploads: z.array(uploadTicket), duplicates: z.array(duplicateInfo),
+});
+export const errorResponse = z.object({
+  error: z.object({ code: z.string(), message: z.string(), requestId: z.string().optional() }),
+});
+
+export type PhotoType = (typeof PHOTO_TYPES)[number];
+export type TakenAtSource = (typeof TAKEN_AT_SOURCES)[number];
+export type StageStatus = (typeof STAGE_STATUSES)[number];
+export type UploadMime = (typeof UPLOAD_MIMES)[number];
+export type Photo = z.infer<typeof photo>;
+export type ProjectSummary = z.infer<typeof projectSummary>;
+export type UploadTicket = z.infer<typeof uploadTicket>;
+export type DuplicateInfo = z.infer<typeof duplicateInfo>;
+export type ConfirmUpload = z.infer<typeof confirmUploadBody>;

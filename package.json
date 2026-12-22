@@ -1,0 +1,25 @@
+{
+  "name": "cotar",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "npm run build -w @cotar/web",
+    "start": "node apps/api/src/server.ts",
+    "migrate": "node apps/api/src/db/migrate.ts",
+    "typecheck": "tsc -p apps/api && tsc -p apps/web",
+    "lint": "eslint .",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "node --test \"apps/api/test/*.test.ts\"",
+    "test:web": "node --test \"apps/web/test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "embedded-postgres": "18.7.0-beta.19",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0"
+  }
+}

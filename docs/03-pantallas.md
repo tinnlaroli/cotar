@@ -1,0 +1,178 @@
+# Pantallas y componentes
+
+## Mapa
+
+```mermaid
+flowchart LR
+  L[Entrar con código] --> H[Home de proyectos]
+  H --> P[Proyecto]
+  H --> T[Papelera]
+  P --> E[Etapa]
+  P --> S[Sheet de compartir]
+  E --> U[Sheet de subida]
+  E --> D[Detalle de foto]
+  E --> C[Comparador]
+  S -. enlace .-> V[Vista pública]
+```
+
+## Reglas visuales
+
+- La foto manda: fondo `--bg-canvas`, tarjetas `--bg-surface`, borde de 1 px y sin sombras pesadas ni filtros.
+- Verde de marca para una sola acción principal por pantalla.
+- Objetivos táctiles de 44×44 px como mínimo; acciones frecuentes en la mitad inferior, con `env(safe-area-inset-bottom)`.
+- Quicksand 600–700 en títulos y nombres; Manrope 400–600 en lo demás; `.tabular` en fechas, folios y conteos.
+
+### Contraste de la paleta (medido)
+
+| Color | Sobre blanco | Sobre canvas | Uso |
+|---|---|---|---|
+| `--text-primary` | 15.8 | 14.9 | Todo el texto |
+| `--text-muted` | 6.2 | 5.8 | Texto secundario |
+| `--brand-primary` | 6.3 | 6.0 | Texto, íconos y botones con texto blanco |
+| `--accent-before` | 3.1 | **2.9** | Solo relleno, con texto `--text-primary` encima (5.2) |
+| `--accent-selected` | **2.5** | **2.3** | Solo relleno, con texto `--text-primary` encima (6.4) |
+
+WCAG AA pide 4.5 en texto y 3 en íconos. Los dos acentos **no sirven como color de texto ni de ícono suelto**: van como etiqueta rellena y siempre acompañados de palabra o forma. Los tokens quedan intactos.
+
+## 1. Home de proyectos
+
+```text
+┌──────────────────────────────┐
+│ Cotar                    (M) │
+│ Tus proyectos                │
+│ ┌──────────────────────────┐ │
+│ │      [ foto portada ]    │ │
+│ │ Casa Centro              │ │
+│ │ 3 de 6 etapas · 84 fotos │ │
+│ │ ▓▓▓▓▓▓▓░░░░░░░           │ │
+│ │ ✓ Todo respaldado        │ │
+│ └──────────────────────────┘ │
+│              [+ Proyecto]    │
+└──────────────────────────────┘
+```
+
+- **Progreso:** etapas terminadas entre etapas totales. Se muestra el conteo, no solo la barra.
+- **Portada:** la foto destacada más reciente; si no hay, la más reciente.
+- **Vacío:** "Empieza con tu primera obra. Crea un proyecto y agrega las fotos de cómo está hoy." → `Crear proyecto`.
+- **Nuevo proyecto:** nombre y etapas sugeridas para activar (Impermeabilización, Techo, Entrada, Cuartos, Limpieza, Pintura) o escribir otra.
+
+## 2. Proyecto
+
+Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de etapas con estado, conteo y miniatura; se reordenan con arrastre o con "Subir / Bajar" del menú, que también sirve para teclado y lector de pantalla.
+
+**Descargar obra** (menú `⋯`): muestra "84 fotos · 260 MB", permite elegir toda la obra o una etapa, y avisa "Incluye tus fotos privadas y puede contener la ubicación donde se tomaron". Sugiere usar Wi-Fi.
+
+## 3. Etapa
+
+```text
+┌──────────────────────────────┐
+│ ‹ Casa Centro             ⋯  │
+│ Techo                        │
+│ (Por iniciar)(•En proceso)(Terminada)
+│ Notas: Falta sellar esquina… │
+│ ┌ Comparar ────────────────┐ │
+│ │  ANTES     ◂|▸   DESPUÉS │ │
+│ └──────────────────────────┘ │
+│ Antes 12 | Proceso 30 | Después 8
+│ ┌────┐┌────┐┌────┐           │
+│ │ ★  ││    ││ 🔒 │           │
+│ └────┘└────┘└────┘      (+)  │
+└──────────────────────────────┘
+```
+
+- **Pestañas:** conservan su posición de scroll y quedan en la URL (`?tab=after`).
+- **Estado:** cambia al instante y se revierte con aviso si falla.
+- **Notas:** se guardan al salir del campo, con "Guardado" visible.
+- **Selección múltiple** (mantener presionado o `Seleccionar`): destacar, hacer privada, cambiar tipo, enviar a papelera. Al elegir dos fotos aparece `Comparar`.
+- **Papelera:** aviso con `Deshacer`, sin diálogo de confirmación, porque hay 30 días para recuperar.
+- **Vacío por pestaña:** en Antes, "Toma fotos antes de empezar. Después ya no se podrá."
+
+## 4. Comparador
+
+- El control es un `input type="range"` nativo superpuesto: funciona con dedo, teclado y lector de pantalla.
+- El "Antes" se recorta con `clip-path`; no se redibuja nada.
+- Ambas fotos usan el marco de la primera con `object-fit: cover`. Si la proporción difiere más de 10 %, se ofrece `Ver completas` lado a lado.
+- `touch-action: pan-y`, para poder seguir bajando la página.
+- Cada lado muestra etiqueta y fecha.
+
+## 5. Sheet de subida
+
+```text
+┌──────────────────────────────┐
+│ ─────                        │
+│ Agregar 8 fotos a Techo      │
+│ (Antes) (•Proceso) (Después) │
+│ ┌───┐ 14 dic 2026, 10:32     │
+│ │   │ Fecha de la cámara  ✎  │
+│ └───┘ Descripción (opcional) │
+│ ┌───┐ 20 dic 2026, 18:01     │
+│ │   │ Fecha del archivo ·    │
+│ └───┘ revísala            ✎  │
+│ Aplicar una fecha a todas    │
+│ [ Subir 8 fotos ]            │
+└──────────────────────────────┘
+```
+
+- `FAB` → cámara o galería. El tipo arranca en la pestaña abierta.
+- Fechas dudosas (WhatsApp) primero, con etiqueta visible.
+- Repetidas: "2 fotos ya están en Techo" con `Omitir` y `Subir de todos modos`. Si están en la papelera, ofrece `Restaurar`.
+- Tres subidas simultáneas; cada foto falla o se reintenta por separado.
+- El sheet se puede minimizar, pero en el MVP la app debe seguir abierta. Se avisa: "Mantén Cotar abierta hasta terminar". iOS no permite confiar en subidas en segundo plano.
+
+### Indicador de respaldo
+
+| Estado | Texto | Cuándo |
+|---|---|---|
+| En cola | En espera | Aún no sale del teléfono |
+| Subiendo | Subiendo 45 % | En camino a Cloudinary |
+| Verificando | Verificando | Falta que la API confirme |
+| Respaldada | ✓ Respaldada | La API comprobó el archivo en Cloudinary |
+| Reducida | ✓ Respaldada en tamaño reducido | `is_original = false` |
+| Error | No se subió · Reintentar | |
+
+Solo los dos estados con ✓ cuentan como respaldo. Al terminar **todas**: "8 fotos respaldadas. Conserva también las fotos en tu teléfono: aún falta la segunda copia." Solo cuando exista la segunda copia (Sprint 3) dirá "Ya puedes borrarlas de tu teléfono"; si alguna quedó reducida, lo avisará antes. Cotar nunca borra fotos del teléfono.
+
+## 6. Detalle de foto
+
+Foto a pantalla completa, fecha con su origen, descripción, tipo, `Destacada para reporte`, `Privada`, `Descargar original` y `Enviar a papelera`. Muestra "Tomada" y "Subida" por separado.
+
+## 7. Sheet de compartir
+
+```text
+┌──────────────────────────────┐
+│ Compartir Casa Centro        │
+│ Enlace activo          [ ⬤ ] │
+│ Quien tenga el enlace verá   │
+│ 76 fotos. 8 privadas ocultas │
+│ cotar.app/s/3f9a…   [Copiar] │
+│ Caduca: Nunca ▾              │
+│ Ver como invitado            │
+│ Regenerar enlace             │
+└──────────────────────────────┘
+```
+
+- Apagado por defecto. Antes de activarlo se muestra cuántas fotos quedarán visibles.
+- Informa: "Se verán la descripción del proyecto y los textos y fechas de las fotos. No se comparten tus notas ni la ubicación."
+- **Regenerar** sí pide confirmación: "El enlace anterior dejará de funcionar para quienes ya lo tienen."
+
+## 8. Vista pública
+
+Solo lectura, sin menú de la app ni inicio de sesión: nombre, descripción, etapas, galería y comparador. Con enlace inválido: "Este enlace ya no está disponible. Pide uno nuevo a quien te lo compartió."
+
+## Componentes clave
+
+| Componente | Props principales | Responsabilidad |
+|---|---|---|
+| `ProjectCard` | `summary` | Portada, progreso y conteos |
+| `StageStatusControl` | `value, onChange` | Grupo de radio con tres estados |
+| `PhotoGrid` | `photos, selection, onSelect` | Cuadrícula con carga diferida |
+| `UploadSheet` | `stageId, defaultType` | Orquesta lectura, edición y cola |
+| `useUploadQueue` | `stageId` | Estados, concurrencia y reintentos; en v2 persiste en IndexedDB |
+| `BackupBadge` | `state` | Único lugar que decide el texto de respaldo |
+| `TakenAtField` | `value, source, onChange` | Fecha editable y su origen |
+| `BeforeAfterSlider` | `before, after, title` | Comparador; lo comparten la app y la vista pública |
+| `ShareSheet` | `projectId` | Activar, copiar, caducar y regenerar |
+| `BottomSheet` | `open, onClose, title` | `<dialog>` nativo: foco, Escape y fondo inerte |
+| `EmptyState` | `title, body, action` | Guía cuando no hay contenido |
+
+Cada pantalla define cuatro estados: cargando (esqueleto del tamaño final), vacío, error con reintento y sin conexión.

@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FAF8F4;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #E3DFD7;
+  --text-primary: #1E2421;
+  --text-muted: #5B635E;
+  --brand-primary: #2D6B4A;
+  --accent-before: #C98268;
+  --accent-selected: #C8A030;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--border-subtle);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-brand: var(--brand-primary);
+  --color-before: var(--accent-before);
+  --color-selected: var(--accent-selected);
+  --font-display: "Quicksand Variable", sans-serif;
+  --font-body: "Manrope Variable", sans-serif;
+}
+
+@utility tabular { font-variant-numeric: tabular-nums; }
+
+@layer base {
+  body { @apply min-h-dvh bg-canvas font-body text-ink antialiased; }
+  h1, h2, h3 { @apply font-display font-bold tracking-tight; }
+  button, summary, label { touch-action: manipulation; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(30 36 33 / 0.45); }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-50; }
+  .btn-primary { @apply bg-brand text-white hover:brightness-95; }
+  .btn-quiet { @apply border border-subtle bg-surface text-ink hover:border-muted; }
+  .btn-text { @apply inline-flex min-h-11 items-center px-2 font-semibold text-brand underline-offset-4 hover:underline; }
+  .field { @apply min-h-12 w-full min-w-0 rounded-xl border border-muted/60 bg-surface px-4 text-base; }
+}
+
+/* ── Loader ── */
+.loader {
+  position: relative; width: 104px; height: 104px;
+  --cycle: 2.6s;
+}
+.loader-spin, .loader-spin svg { position: absolute; inset: 0; }
+.loader-spin { animation: loader-spin var(--cycle) cubic-bezier(0.6, 0, 0.2, 1) infinite; }
+.loader-after { animation: loader-reveal var(--cycle) cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.loader-handle {
+  position: absolute; top: -8px; bottom: -8px; left: 0; width: 4px; border-radius: 2px;
+  background: var(--text-primary);
+  animation: loader-slide var(--cycle) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.loader-handle::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--accent-selected); border: 3px solid var(--text-primary);
+  transform: translate(-50%, -50%);
+}
+/* Barrido a verde, giro y barrido de regreso a terracota. */
+@keyframes loader-reveal {
+  0%, 6% { clip-path: inset(0 100% 0 0); }
+  38%, 62% { clip-path: inset(0 0 0 0); }
+  94%, 100% { clip-path: inset(0 100% 0 0); }
+}
+@keyframes loader-slide {
+  0%, 6% { transform: translateX(-2px); }
+  38%, 62% { transform: translateX(102px); }
+  94%, 100% { transform: translateX(-2px); }
+}
+@keyframes loader-spin {
+  0%, 38% { transform: rotate(0); }
+  62%, 100% { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-spin, .loader-after, .loader-handle { animation: none; }
+  .loader-after { clip-path: inset(0 0 0 50%); }
+  .loader-handle { transform: translateX(50px); }
+}
