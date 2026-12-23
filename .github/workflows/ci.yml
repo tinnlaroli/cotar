@@ -30,6 +30,8 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env: { GITHUB_TOKEN: "${{ github.token }}" }
   codeql:
+    # En repositorios privados, CodeQL exige un plan de pago de GitHub.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions: { contents: read, security-events: write }
     steps:
