@@ -1,7 +1,7 @@
 import { PHOTO_TYPES, type PhotoType, type TakenAtSource } from '@cotar/shared';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Loader } from '../../components/Loader.tsx';
-import { BottomSheet } from '../../components/ui.tsx';
+import { BottomSheet, order, Progress } from '../../components/ui.tsx';
 import { plural, SOURCE_LABEL, toInputValue, TYPE_LABEL } from '../../lib/format.ts';
 import { preparePhoto, type PreparedPhoto } from './prepare.ts';
 import { isPlausible } from './taken-at.ts';
@@ -10,8 +10,8 @@ import { uploads } from './uploads.ts';
 interface Draft extends PreparedPhoto { id: number; date: string; source: TakenAtSource; caption: string }
 const doubtful = (d: Draft) => d.source === 'FILE' || d.source === 'UPLOAD';
 
-export function UploadSheet({ files, stageId, stageName, defaultType, maxBytes, onClose }: {
-  files: File[]; stageId: string; stageName: string; defaultType: PhotoType; maxBytes: number; onClose: () => void;
+export function UploadSheet({ files, stageId, stageName, defaultType, maxBytes, onClosed }: {
+  files: File[]; stageId: string; stageName: string; defaultType: PhotoType; maxBytes: number; onClosed: () => void;
 }) {
   const [type, setType] = useState(defaultType);
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -19,6 +19,7 @@ export function UploadSheet({ files, stageId, stageName, defaultType, maxBytes, 
   const [repeated, setRepeated] = useState(0);
   const [progress, setProgress] = useState(0);
   const [allDate, setAllDate] = useState('');
+  const [open, setOpen] = useState(true);
   const handedOff = useRef(false);
 
   useEffect(() => {
@@ -68,18 +69,23 @@ export function UploadSheet({ files, stageId, stageName, defaultType, maxBytes, 
       // Sin edición se conserva la hora exacta, con segundos.
       takenAt: (d.source === 'MANUAL' ? new Date(d.date) : d.takenAt).toISOString(),
     })));
-    onClose();
+    setOpen(false);
   };
 
   const reading = progress < files.length;
   return (
-    <BottomSheet open onClose={onClose} title={reading ? `Agregar a ${stageName}` : `Agregar ${plural(drafts.length, 'foto', 'fotos')} a ${stageName}`}>
-      {reading ? <Loader local label={`Leyendo foto ${progress + 1} de ${files.length}`} /> : (
-        <form onSubmit={submit} className="grid grid-cols-1 gap-5">
+    <BottomSheet open={open} onClose={() => setOpen(false)} onClosed={onClosed} title={reading ? `Agregar a ${stageName}` : `Agregar ${plural(drafts.length, 'foto', 'fotos')} a ${stageName}`}>
+      {reading ? (
+        <>
+          <Loader local label={`Leyendo foto ${progress + 1} de ${files.length}`} />
+          <Progress className="h-1.5 rounded-full" value={progress / files.length} />
+        </>
+      ) : (
+        <form onSubmit={submit} className="rise grid grid-cols-1 gap-5">
           <fieldset className="grid grid-cols-3 gap-2">
             <legend className="mb-2 font-medium">Momento de la obra</legend>
             {PHOTO_TYPES.map((t) => (
-              <label key={t} className="grid min-h-11 cursor-pointer place-items-center rounded-xl border border-subtle font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+              <label key={t} className="press grid min-h-11 cursor-pointer place-items-center rounded-xl border border-subtle font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
                 <input type="radio" name="type" className="sr-only" checked={t === type} onChange={() => setType(t)} />{TYPE_LABEL[t]}
               </label>
             ))}
@@ -100,8 +106,8 @@ export function UploadSheet({ files, stageId, stageName, defaultType, maxBytes, 
             </div>
           )}
           <ul className="grid grid-cols-1 gap-4">
-            {drafts.map((d) => (
-              <li key={d.id} className="flex gap-3">
+            {drafts.map((d, i) => (
+              <li key={d.id} className="rise flex gap-3" style={order(i)}>
                 <img src={d.previewUrl} alt={d.name} className="size-20 shrink-0 rounded-xl bg-subtle object-cover text-[0.625rem]" />
                 <div className="grid min-w-0 flex-1 grid-cols-1 gap-2">
                   <label className="grid grid-cols-1 gap-1 text-sm">

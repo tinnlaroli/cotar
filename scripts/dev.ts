@@ -3,14 +3,31 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { connect } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startLocalDb } from '../apps/api/src/db/embedded.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const data = join(root, '.data');
 if (!existsSync(join(root, '.env'))) throw new Error('Falta .env. Copia .env.example y llena los valores.');
 process.loadEnvFile(join(root, '.env'));
+
+// Dos copias chocarían en los mismos puertos; PostgreSQL solo diría "undefined".
+const inUse = (port: number, host: string) => new Promise<boolean>((resolve) => {
+  const socket = connect({ port, host, timeout: 1000 });
+  const done = (used: boolean) => { socket.destroy(); resolve(used); };
+  socket.once('connect', () => done(true)).once('error', () => done(false)).once('timeout', () => done(false));
+});
+const busy: number[] = [];
+for (const port of [5173, 3000, 54329]) {
+  if (await inUse(port, '127.0.0.1') || await inUse(port, '::1')) busy.push(port);
+}
+if (busy.length) {
+  console.error(busy.length === 3
+    ? '\n  Cotar ya está encendido. Ábrelo en http://localhost:5173\n  Para usar esta terminal, apaga primero el otro.\n'
+    : `\n  No se puede iniciar: otro programa usa el puerto ${busy.join(', ')}.\n  Ciérralo y vuelve a intentar.\n`);
+  process.exit(1);
+}
 
 mkdirSync(data, { recursive: true });
 const secretsFile = join(data, 'dev-secrets.json');
@@ -22,6 +39,7 @@ if (!existsSync(secretsFile)) {
 const secrets = JSON.parse(readFileSync(secretsFile, 'utf8')) as { dbPassword: string; codePepper: string };
 
 console.log('Iniciando PostgreSQL local…');
+const { startLocalDb } = await import('../apps/api/src/db/embedded.ts');
 const db = await startLocalDb({ dir: join(data, 'pg'), port: 54329, password: secrets.dbPassword, persistent: true });
 
 const viteDir = dirname(createRequire(join(root, 'apps/web/package.json')).resolve('vite/package.json'));

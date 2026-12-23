@@ -13,8 +13,11 @@ import { AppError } from './errors.ts';
 import type { Cloudinary } from './integrations/cloudinary.ts';
 import type { Mailer } from './integrations/mailer.ts';
 import { authRoutes, cookieName, createSessionGuard } from './modules/auth.ts';
+import { pairRoutes } from './modules/pairs.ts';
 import { photoRoutes } from './modules/photos.ts';
 import { projectRoutes } from './modules/projects.ts';
+import { purchaseRoutes } from './modules/purchases.ts';
+import { trashRoutes } from './modules/trash.ts';
 
 export interface Services { config: Config; db: Db; cloudinary: Cloudinary; mailer: Mailer }
 export interface Deps extends Services { requireSession: (req: FastifyRequest) => Promise<void> }
@@ -101,6 +104,9 @@ export async function buildApp(services: Services) {
     authRoutes(api, deps);
     projectRoutes(api, deps);
     photoRoutes(api, deps);
+    pairRoutes(api, deps);
+    purchaseRoutes(api, deps);
+    trashRoutes(api, deps);
   }, { prefix: '/api' });
 
   const hasWeb = existsSync(WEB_DIST);
@@ -114,7 +120,8 @@ export async function buildApp(services: Services) {
     });
   }
   app.setNotFoundHandler((req, reply) => {
-    if (hasWeb && req.method === 'GET' && !req.url.startsWith('/api')) return reply.sendFile('index.html');
+    // Un archivo compilado que ya no existe es un 404, no la página de inicio.
+    if (hasWeb && req.method === 'GET' && !/^\/(api|assets)\//.test(req.url)) return reply.sendFile('index.html');
     return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'No encontramos lo que buscas.', requestId: req.id } });
   });
   return app;

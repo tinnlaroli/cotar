@@ -14,7 +14,7 @@ export class ApiError extends Error {
 }
 
 export async function api<S extends z.ZodType>(
-  schema: S | null, method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown,
+  schema: S | null, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown,
 ): Promise<z.output<S>> {
   let res: Response;
   try {

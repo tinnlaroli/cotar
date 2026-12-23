@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { queryClient } from '../../app/query.ts';
 import { BottomSheet, FormError } from '../../components/ui.tsx';
 import { api } from '../../lib/api.ts';
+import { setDirection } from '../../lib/motion.ts';
 
 export function NewProjectSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return <BottomSheet open={open} onClose={onClose} title="Nuevo proyecto"><NewProjectForm /></BottomSheet>;
@@ -34,7 +35,8 @@ function NewProjectForm() {
     },
     onSuccess: async (project) => {
       await queryClient.invalidateQueries({ queryKey: ['data'] });
-      await navigate(`/proyectos/${project.id}`);
+      setDirection('forward');
+      await navigate(`/proyectos/${project.id}`, { viewTransition: true });
     },
   });
   const toggle = (stage: string) => {
@@ -54,7 +56,7 @@ function NewProjectForm() {
         <legend className="mb-2 font-medium">Etapas</legend>
         <div className="flex flex-wrap gap-2">
           {options.map((stage) => (
-            <label key={stage} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-subtle px-3 font-medium has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+            <label key={stage} className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-subtle px-3 font-medium has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
               <input type="checkbox" className="accent-selected" checked={selected.has(stage)} onChange={() => toggle(stage)} />{stage}
             </label>
           ))}

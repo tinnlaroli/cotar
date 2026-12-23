@@ -6,8 +6,8 @@ const WORDMARK = 'M381.8 48.8Q397.2 48.8 408.7 52.1Q420.1 55.3 426.5 61.1Q432.8 
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 1014 256" className={className} role="img" aria-label="Cotar">
-      <path className="fill-before" d={LOGO_BEFORE} />
-      <path className="fill-brand" d={LOGO_AFTER} />
+      <path className="logo-before fill-before" d={LOGO_BEFORE} />
+      <path className="logo-after fill-brand" d={LOGO_AFTER} />
       <path className="fill-ink" d={WORDMARK} />
     </svg>
   );

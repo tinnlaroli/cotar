@@ -6,6 +6,7 @@ import { BottomSheet, FormError } from '../components/ui.tsx';
 import { isActive } from '../features/upload/queue.ts';
 import { uploads, useUploads } from '../features/upload/uploads.ts';
 import { api } from '../lib/api.ts';
+import { setDirection } from '../lib/motion.ts';
 import { queryClient } from './query.ts';
 
 export function Header({ user }: { user: { name: string; email: string } }) {
@@ -16,11 +17,11 @@ export function Header({ user }: { user: { name: string; email: string } }) {
     onSuccess: () => { uploads.reset(); queryClient.clear(); window.location.assign('/'); },
   });
   return (
-    <header className="border-b border-subtle">
+    <header className="vt-header border-b border-subtle">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2 sm:px-6">
-        <Link to="/" className="flex min-h-11 items-center"><Logo className="h-9 w-auto" /></Link>
+        <Link to="/" viewTransition onClick={() => setDirection('back')} className="flex min-h-11 items-center"><Logo className="h-9 w-auto" /></Link>
         <button type="button" onClick={() => setOpen(true)} aria-label="Tu cuenta"
-          className="grid size-11 place-items-center rounded-full border border-subtle bg-surface font-display font-bold">
+          className="press grid size-11 place-items-center rounded-full border border-subtle bg-surface font-display font-bold">
           {user.name.charAt(0).toUpperCase()}
         </button>
       </div>

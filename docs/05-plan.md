@@ -27,15 +27,18 @@ Cada sprint termina con algo usable en un teléfono real y solo se cierra si cum
 
 **Resultado:** la obra se entiende con abrir la app.
 
-- Etapa con pestañas, estado, notas y orden.
-- Detalle, destacadas, privadas y selección múltiple.
+- Etapa con pestañas, estado y notas.
+- Visor deslizable con ampliación; edición, destacadas y privadas.
+- Compras de materiales por etapa, con foto del recibo y totales.
 - Pares y comparador.
 - Papelera con restauración.
 - Progreso y portada en Home; estados vacíos.
 
+**Estado (22 dic 2026):** construido en local. Se movieron a después: reordenar etapas, selección múltiple y editar el título de una comparación. Descargar el original va con el ZIP, en el Sprint 3.
+
 **Puerta de salida**
-- [ ] Comparador usable con dedo, teclado y lector de pantalla.
-- [ ] Borrar y restaurar foto, etapa y proyecto recupera todo, incluidos los pares.
+- [ ] Comparador usable con dedo, teclado y lector de pantalla. *(Teclado y arrastre probados; falta en teléfono y con lector de pantalla.)*
+- [x] Borrar y restaurar foto, etapa y proyecto recupera todo, incluidos los pares.
 - [ ] Auditoría automática de accesibilidad sin fallas y objetivos táctiles de 44 px o más.
 - [ ] Etapa con 300 fotos: el desplazamiento se mantiene fluido en un Android de gama media.
 

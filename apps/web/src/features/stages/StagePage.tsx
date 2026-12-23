@@ -1,117 +1,163 @@
-import { PHOTO_TYPES, photosResponse, stageDetail, type Photo as PhotoData, type PhotoType } from '@cotar/shared';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
-import { Loader } from '../../components/Loader.tsx';
-import { BottomSheet, EmptyState, ErrorState, Photo } from '../../components/ui.tsx';
+import { PHOTO_TYPES, type PhotoType, type StageDetail } from '@cotar/shared';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { queryClient } from '../../app/query.ts';
+import { Go } from '../../components/Go.tsx';
+import { BottomSheet, ErrorState, FormError, MenuButton } from '../../components/ui.tsx';
 import { api } from '../../lib/api.ts';
-import { formatDateTime, SOURCE_LABEL, TYPE_LABEL } from '../../lib/format.ts';
+import { formatMoney, plural, TYPE_LABEL } from '../../lib/format.ts';
+import { setDirection } from '../../lib/motion.ts';
+import { meQuery, pairsQuery, photosQuery, projectQuery, purchasesQuery, stageQuery } from '../../lib/queries.ts';
+import { refresh, sendToTrash } from '../../lib/trash.ts';
+import { PhotoGrid } from '../photos/PhotoGrid.tsx';
 import { UploadSheet } from '../upload/UploadSheet.tsx';
+import { StageNotes } from './StageNotes.tsx';
+import { StageStatus } from './StageStatus.tsx';
 
 const TAB: Record<string, PhotoType> = { antes: 'BEFORE', proceso: 'PROGRESS', despues: 'AFTER' };
 const SLUG: Record<PhotoType, string> = { BEFORE: 'antes', PROGRESS: 'proceso', AFTER: 'despues' };
-const EMPTY: Record<PhotoType, [string, string]> = {
-  BEFORE: ['Aún no hay fotos del antes', 'Tómalas antes de empezar. Después ya no se podrá.'],
-  PROGRESS: ['Aún no hay fotos del proceso', 'Registra lo que quedará tapado: tuberías, cables, impermeabilizante.'],
-  AFTER: ['Aún no hay fotos del después', 'Intenta repetir el mismo ángulo de tus fotos del antes.'],
-};
+const PILL: Record<PhotoType, string> = { BEFORE: 'bg-before', PROGRESS: 'bg-selected', AFTER: 'bg-brand' };
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 
-export function StagePage({ maxUploadBytes }: { maxUploadBytes: number }) {
+export function StagePage() {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const type = TAB[params.get('tab') ?? ''] ?? 'BEFORE';
+  const index = PHOTO_TYPES.indexOf(type);
+  const [slide, setSlide] = useState('');
+  const [menu, setMenu] = useState(false);
   const [files, setFiles] = useState<File[] | null>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
+  // La pantalla anterior ya conocía estos nombres: el encabezado no espera a la red.
+  const known = useLocation().state as { name?: string; projectName?: string; projectId?: string } | null;
+  const maxUploadBytes = useQuery(meQuery).data?.maxUploadBytes;
 
-  const stage = useQuery({
-    queryKey: ['data', 'stage', id], queryFn: () => api(stageDetail, 'GET', `/stages/${encodeURIComponent(id)}`),
-  });
-  if (stage.isPending) return <Loader label="Abriendo la etapa" />;
-  if (stage.error) return <ErrorState error={stage.error} onRetry={() => void stage.refetch()} />;
+  const { data: stage, error, refetch } = useQuery(stageQuery(id));
+  const loaded = !!stage;
+  useEffect(() => {
+    if (loaded) for (const t of PHOTO_TYPES) void queryClient.prefetchInfiniteQuery(photosQuery(id, t));
+  }, [id, loaded]);
+  if (error && !stage) return <ErrorState error={error} onRetry={() => void refetch()} />;
 
+  const name = stage?.name ?? known?.name;
+  const projectName = stage?.projectName ?? known?.projectName;
+  const projectId = stage?.projectId ?? known?.projectId;
   const pick = (input: HTMLInputElement) => {
     if (input.files?.length) setFiles([...input.files]);
     input.value = ''; // Permite elegir otra vez el mismo archivo.
   };
+  const select = (t: PhotoType) => {
+    if (t === type) return;
+    setSlide(PHOTO_TYPES.indexOf(t) > index ? 'from-right' : 'from-left');
+    setParams({ tab: SLUG[t] }, { replace: true, state: known, preventScrollReset: true });
+  };
   return (
     <>
-      <Link to={`/proyectos/${stage.data.projectId}`} className="btn-text -ml-2">← {stage.data.projectName}</Link>
-      <h1 className="mt-1 mb-5 text-3xl break-words">{stage.data.name}</h1>
+      <div className="flex items-center justify-between gap-3">
+      {projectId ? (
+        <Go to={`/proyectos/${projectId}`} back className="btn-text -ml-2" prefetch={() => void queryClient.prefetchQuery(projectQuery(projectId))}>
+          ← <span className="vt-project-title ml-1">{projectName}</span>
+        </Go>
+      ) : <div className="skeleton my-2.5 h-6 w-32 rounded-lg" />}
+      {stage && <MenuButton label="Opciones de la etapa" onClick={() => setMenu(true)} />}
+      </div>
+      {name ? <h1 className="vt-stage-title mt-1 mb-4 w-fit max-w-full text-3xl break-words">{name}</h1>
+        : <div className="skeleton mt-1 mb-4 h-9 w-48 rounded-lg" />}
+      {stage ? (
+        <>
+          <StageStatus stage={stage} />
+          <StageTools stage={stage} />
+          <StageNotes key={id} stage={stage} />
+        </>
+      ) : (
+        <div aria-hidden="true">
+          <div className="skeleton mb-5 h-11 rounded-full" />
+          <div className="mb-5 grid grid-cols-2 gap-3"><div className="skeleton h-24 rounded-2xl" /><div className="skeleton h-24 rounded-2xl" /></div>
+          <div className="skeleton mb-6 h-19 rounded-xl" />
+        </div>
+      )}
 
-      <nav aria-label="Momento de la obra" className="mb-5 grid grid-cols-3 rounded-2xl border border-subtle bg-surface p-1">
+      <nav aria-label="Momento de la obra" className="relative mb-5 grid grid-cols-3 rounded-2xl border border-subtle bg-surface p-1">
+        <span aria-hidden="true" style={{ translate: `${index * 100}% 0` }}
+          className={`tab-pill absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-xl ${PILL[type]}`} />
         {PHOTO_TYPES.map((t) => (
-          <button key={t} type="button" aria-current={t === type ? 'page' : undefined}
-            onClick={() => setParams({ tab: SLUG[t] }, { replace: true })}
-            className={`tabular min-h-11 rounded-xl px-1 font-semibold ${t !== type ? 'text-muted' : t === 'BEFORE' ? 'bg-before' : t === 'AFTER' ? 'bg-brand text-white' : 'bg-selected'}`}>
-            {TYPE_LABEL[t]} {stage.data.counts[t]}
+          <button key={t} type="button" aria-current={t === type ? 'page' : undefined} onClick={() => select(t)}
+            className={`tabular press relative min-h-11 rounded-xl px-1 font-semibold transition-colors duration-300 ${t !== type ? 'text-muted' : t === 'AFTER' ? 'text-white' : 'text-ink'}`}>
+            {TYPE_LABEL[t]} <span key={stage?.counts[t]} className={stage ? 'pop inline-block' : 'opacity-0'}>{stage?.counts[t] ?? 0}</span>
           </button>
         ))}
       </nav>
-      <PhotoGrid key={type} stageId={id} type={type} />
+      <div key={type} className={slide}><PhotoGrid stageId={id} type={type} projectId={projectId} expected={stage?.counts[type]} /></div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-subtle bg-canvas/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="vt-bar fixed inset-x-0 bottom-0 z-10 border-t border-subtle bg-canvas/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-md gap-3">
-          <button type="button" className="btn btn-quiet flex-1" onClick={() => camera.current?.click()}>Tomar foto</button>
-          <button type="button" className="btn btn-primary flex-1" onClick={() => gallery.current?.click()}>Elegir fotos</button>
+          <button type="button" className="btn btn-quiet flex-1" disabled={!stage} onClick={() => camera.current?.click()}>Tomar foto</button>
+          <button type="button" className="btn btn-primary flex-1" disabled={!stage} onClick={() => gallery.current?.click()}>Elegir fotos</button>
         </div>
         <input ref={gallery} type="file" hidden multiple accept={ACCEPT} aria-label="Elegir fotos" onChange={(e) => pick(e.target)} />
         <input ref={camera} type="file" hidden accept="image/*" capture="environment" aria-label="Tomar foto" onChange={(e) => pick(e.target)} />
       </div>
-      {files && (
-        <UploadSheet files={files} stageId={id} stageName={stage.data.name} defaultType={type}
-          maxBytes={maxUploadBytes} onClose={() => setFiles(null)} />
+      {stage && <BottomSheet open={menu} onClose={() => setMenu(false)} title="Etapa"><StageMenu stage={stage} onDone={() => setMenu(false)} /></BottomSheet>}
+      {files && stage && maxUploadBytes && (
+        <UploadSheet files={files} stageId={id} stageName={stage.name} defaultType={type}
+          maxBytes={maxUploadBytes} onClosed={() => setFiles(null)} />
       )}
     </>
   );
 }
 
-function PhotoGrid({ stageId, type }: { stageId: string; type: PhotoType }) {
-  const [viewing, setViewing] = useState<PhotoData | null>(null);
-  const photos = useInfiniteQuery({
-    queryKey: ['data', 'photos', stageId, type],
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => api(photosResponse, 'GET',
-      `/stages/${encodeURIComponent(stageId)}/photos?type=${type}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
-    getNextPageParam: (page) => page.nextCursor,
-  });
-  if (photos.isPending) return <Loader label="Cargando fotos" />;
-  if (photos.error && !photos.data) return <ErrorState error={photos.error} onRetry={() => void photos.refetch()} />;
-  const items = photos.data.pages.flatMap((p) => p.items);
-  if (!items.length) return <EmptyState title={EMPTY[type][0]} body={EMPTY[type][1]} />;
+function StageTools({ stage }: { stage: StageDetail }) {
+  const pairs = useQuery(pairsQuery(stage.id)).data?.items;
+  const first = pairs?.[0];
+  const card = 'card grid min-h-24 content-end overflow-hidden rounded-2xl border border-subtle bg-surface p-3';
+  const { purchases } = stage;
   return (
-    <>
-      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
-        {items.map((p) => (
-          <li key={p.id} className="aspect-square">
-            <button type="button" className="block size-full overflow-hidden rounded-lg" onClick={() => setViewing(p)}>
-              <Photo src={p.thumbUrl} alt={p.caption || `${TYPE_LABEL[p.type]}, ${formatDateTime(p.takenAt)}`} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {photos.hasNextPage && (
-        <div className="mt-6 text-center">
-          <button type="button" className="btn btn-quiet" disabled={photos.isFetchingNextPage} onClick={() => void photos.fetchNextPage()}>Ver más fotos</button>
-        </div>
-      )}
-      <BottomSheet open={!!viewing} onClose={() => setViewing(null)} title={viewing ? TYPE_LABEL[viewing.type] : ''}>
-        {viewing && (
-          <>
-            <img src={viewing.viewUrl} alt={viewing.caption ?? ''} width={viewing.width} height={viewing.height}
-              className="max-h-[65dvh] w-full rounded-xl bg-canvas object-contain" />
-            {viewing.caption && <p className="mt-4 break-words">{viewing.caption}</p>}
-            <dl className="tabular mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-muted">Tomada</dt>
-              <dd>{formatDateTime(viewing.takenAt)} <span className="text-muted">({SOURCE_LABEL[viewing.takenAtSource]})</span></dd>
-              <dt className="text-muted">Subida</dt><dd>{formatDateTime(viewing.uploadedAt)}</dd>
-              <dt className="text-muted">Respaldo</dt>
-              <dd>✓ {viewing.isOriginal ? 'Respaldada' : 'Respaldada en tamaño reducido'}</dd>
-            </dl>
-          </>
+    <div className="mb-5 grid grid-cols-2 gap-3">
+      <Go to={`/etapas/${stage.id}/comparar`} state={{ name: stage.name }} className={`${card} relative`}
+        prefetch={() => void queryClient.prefetchQuery(pairsQuery(stage.id))}>
+        {first && (
+          <span aria-hidden="true" className="absolute inset-0">
+            <img src={first.after.thumbUrl} alt="" className="absolute inset-0 size-full object-cover" />
+            <img src={first.before.thumbUrl} alt="" className="absolute inset-0 size-full object-cover [clip-path:inset(0_50%_0_0)]" />
+            <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-surface" />
+          </span>
         )}
-      </BottomSheet>
-    </>
+        <span className={first ? 'relative w-fit rounded-lg bg-surface px-2 py-0.5' : ''}>
+          <span className="block font-display font-bold">Comparar</span>
+          <span className="tabular block text-sm text-muted">{pairs?.length ? plural(pairs.length, 'comparación', 'comparaciones') : 'Antes y después'}</span>
+        </span>
+      </Go>
+      <Go to={`/proyectos/${stage.projectId}/compras?etapa=${stage.id}`} className={card}
+        prefetch={() => void queryClient.prefetchQuery(purchasesQuery(stage.projectId))}>
+        {purchases.count > 0 && <span className="tabular block truncate font-display text-lg font-bold">{formatMoney(purchases.totalCents)}</span>}
+        <span className="block font-display font-bold">Compras</span>
+        <span className="tabular block text-sm text-muted">{purchases.count ? plural(purchases.count, 'compra', 'compras') : 'Materiales de esta etapa'}</span>
+      </Go>
+    </div>
+  );
+}
+
+function StageMenu({ stage, onDone }: { stage: StageDetail; onDone: () => void }) {
+  const navigate = useNavigate();
+  const [name, setName] = useState(stage.name);
+  const rename = useMutation({
+    mutationFn: () => api(null, 'PATCH', `/stages/${stage.id}`, { name }),
+    onSuccess: async () => { await refresh(); onDone(); },
+  });
+  return (
+    <form className="grid gap-4" onSubmit={(e: FormEvent) => { e.preventDefault(); rename.mutate(); }}>
+      <label className="grid gap-1.5 font-medium">Nombre
+        <input className="field" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <FormError error={rename.error} />
+      <button className="btn btn-primary" disabled={rename.isPending || !name.trim() || name.trim() === stage.name}>Guardar</button>
+      <button type="button" className="btn btn-quiet" onClick={() => void sendToTrash(`/stages/${stage.id}`, `${stage.name} está en la papelera.`, () => {
+        setDirection('back');
+        return navigate(`/proyectos/${stage.projectId}`, { viewTransition: true });
+      })}>Enviar etapa a la papelera</button>
+      <p className="text-sm text-muted">Se van con ella sus fotos, compras y comparaciones. Puedes restaurarla durante 30 días.</p>
+    </form>
   );
 }

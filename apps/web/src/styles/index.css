@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
   --bg-canvas: #FAF8F4;
   --bg-surface: #FFFFFF;
   --border-subtle: #E3DFD7;
@@ -32,11 +34,12 @@
   button, summary, label { touch-action: manipulation; }
   button:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-  dialog::backdrop { background: rgb(30 36 33 / 0.45); }
 }
 
 @layer components {
   .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold disabled:opacity-50; }
+  .btn, .btn-text, .press, .card { transition: scale 0.18s var(--ease-out), background-color 0.2s, border-color 0.2s, box-shadow 0.25s, opacity 0.2s; }
+  .btn:active, .press:active { scale: 0.96; }
   .btn-primary { @apply bg-brand text-white hover:brightness-95; }
   .btn-quiet { @apply border border-subtle bg-surface text-ink hover:border-muted; }
   .btn-text { @apply inline-flex min-h-11 items-center px-2 font-semibold text-brand underline-offset-4 hover:underline; }
@@ -76,8 +79,146 @@
   0%, 38% { transform: rotate(0); }
   62%, 100% { transform: rotate(360deg); }
 }
+
+/* ── Entradas ── */
+.rise { animation: rise 0.5s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.step { animation: slide-in 0.4s var(--ease-out) both; --from: 28px; }
+.from-right { animation: slide-in 0.38s var(--ease-out) both; --from: 48px; }
+.from-left { animation: slide-in 0.38s var(--ease-out) both; --from: -48px; }
+.swap { animation: rise 0.25s var(--ease-out) both; }
+.pop { animation: pop 0.35s var(--ease-spring) both; }
+.nudge { animation: nudge 0.4s ease-out; }
+.tray-in { animation: tray 0.45s var(--ease-spring) both; }
+/* Nombre propio: con el mismo nombre de .tray-in, el navegador no reinicia la animación. */
+.tray-out { animation: tray-exit 0.25s ease-in both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(var(--from)); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.5); } }
+@keyframes tray { from { opacity: 0; transform: translateY(40px) scale(0.97); } }
+@keyframes tray-exit { to { opacity: 0; transform: translateY(40px); } }
+@keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Las dos mitades de la C se encuentran. */
+.logo-in .logo-before { animation: half 0.7s var(--ease-out) both; --from: -60px; }
+.logo-in .logo-after { animation: half 0.7s var(--ease-out) both; --from: 60px; }
+@keyframes half { from { opacity: 0; transform: translateX(var(--from)); } }
+
+.check path {
+  fill: none; stroke: var(--brand-primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; animation: draw 0.45s 0.1s ease-out both;
+}
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+/* ── Interacción ── */
+.card:hover { box-shadow: 0 10px 28px -12px rgb(30 36 33 / 0.25); border-color: var(--text-muted); }
+.card:active { scale: 0.98; }
+.card-photo { transition: opacity 0.5s, scale 0.6s var(--ease-out); }
+@media (hover: hover) { .group:hover .card-photo { scale: 1.05; } }
+.tab-pill { transition: translate 0.4s var(--ease-spring), background-color 0.3s; }
+.progress { transition: scale 0.5s var(--ease-out); }
+.fold { display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows 0.35s var(--ease-out); }
+.fold-open { grid-template-rows: 1fr; }
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem; }
+@media (min-width: 640px) { .photo-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1024px) { .photo-grid { grid-template-columns: repeat(6, 1fr); } }
+
+.check-on-brand path { stroke: #fff; }
+.scroll-row { scrollbar-width: none; }
+/* Con cientos de fotos, el navegador solo dibuja las filas cercanas. */
+.photo-cell { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+
+/* ── Visor de fotos ── */
+.viewer::backdrop { background: var(--text-primary); }
+.viewer-track { transition: translate 0.32s var(--ease-out), transform 0.32s var(--ease-out); }
+.viewer-slide { container-type: size; }
+.viewer-photo { transition: transform 0.28s var(--ease-out); will-change: transform; }
+
+/* ── Comparador ── */
+.slider-input { appearance: none; background: transparent; cursor: ew-resize; touch-action: pan-y; }
+/* El control mide todo el alto y 44 px de ancho, y sobresale la mitad por lado: así llega a 0 y a 100. */
+.slider-input::-webkit-slider-runnable-track { height: 100%; }
+.slider-input::-webkit-slider-thumb { appearance: none; width: 44px; height: 100%; background: transparent; }
+.slider-input::-moz-range-thumb { width: 44px; height: 100%; border: 0; background: transparent; }
+.slider-input:focus-visible { outline: none; }
+.slider-input:focus-visible + .slider-line .slider-knob { outline: 3px solid var(--brand-primary); outline-offset: 2px; }
+.slider-knob { transition: scale 0.2s var(--ease-spring); }
+.slider-input:active + .slider-line .slider-knob { scale: 1.12; }
+
+/* ── Esqueletos: aparecen solo si la carga se nota ── */
+.skeleton { position: relative; overflow: hidden; background-color: #EBE7DF; }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; translate: -100% 0;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.7) 50%, transparent 80%);
+  animation: sheen 1.5s ease-in-out infinite;
+}
+.skeleton-in { animation: fade 0.3s 0.12s both; }
+@keyframes sheen { to { translate: 100% 0; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* ── Paneles ── */
+.sheet {
+  translate: 0 100%;
+  transition: translate 0.3s var(--ease-out), opacity 0.3s, display 0.3s allow-discrete, overlay 0.3s allow-discrete;
+}
+.sheet::backdrop {
+  background: rgb(30 36 33 / 0.45); opacity: 0;
+  transition: opacity 0.3s, display 0.3s allow-discrete, overlay 0.3s allow-discrete;
+}
+.sheet[open] { translate: 0 0; }
+.sheet[open]::backdrop { opacity: 1; }
+@starting-style {
+  .sheet[open] { translate: 0 100%; }
+  .sheet[open]::backdrop { opacity: 0; }
+}
+@media (min-width: 640px) {
+  .sheet { translate: 0 32px; opacity: 0; }
+  .sheet[open] { opacity: 1; }
+  @starting-style { .sheet[open] { translate: 0 32px; opacity: 0; } }
+}
+.sheet-morph[open] { view-transition-name: viewer; }
+.sheet-morph::backdrop { background: rgb(30 36 33 / 0.45); }
+
+/* ── Transiciones entre pantallas (lib/motion.ts fija data-nav) ── */
+html[data-nav] .vt-header { view-transition-name: header; }
+html[data-nav] .vt-page { view-transition-name: page; }
+html[data-nav] .vt-cover { view-transition-name: cover; }
+html[data-nav] .vt-project-title { view-transition-name: project-title; }
+html[data-nav] .vt-stage-title { view-transition-name: stage-title; }
+html[data-nav] .vt-bar { view-transition-name: bar; }
+html[data-nav] .vt-tray { view-transition-name: tray; }
+
+::view-transition-group(*) { animation-duration: 0.38s; animation-timing-function: var(--ease-out); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.3s; }
+/* La foto conserva su recorte mientras cambia de tamaño. */
+::view-transition-old(cover), ::view-transition-new(cover),
+::view-transition-old(photo), ::view-transition-new(photo) { width: 100%; height: 100%; object-fit: cover; overflow: clip; }
+::view-transition-group(photo) { z-index: 2; }
+::view-transition-group(header), ::view-transition-group(bar) { z-index: 1; }
+::view-transition-group(tray) { z-index: 3; }
+
+::view-transition-old(page) { animation: vt-out 0.2s ease-in both; }
+::view-transition-new(page) { animation: vt-in 0.38s var(--ease-out) both; }
+html[data-nav="forward"] { --out: -32px; --in: 48px; }
+html[data-nav="back"] { --out: 48px; --in: -32px; }
+::view-transition-new(bar):only-child { animation: vt-up 0.38s var(--ease-out) both; }
+::view-transition-old(bar):only-child { animation: vt-up 0.2s ease-in reverse both; }
+::view-transition-new(viewer):only-child { animation: vt-up 0.38s var(--ease-out) both; }
+::view-transition-old(viewer):only-child { animation: vt-up 0.25s ease-in reverse both; }
+@keyframes vt-out { to { opacity: 0; transform: translateX(var(--out)); } }
+@keyframes vt-in { from { opacity: 0; transform: translateX(var(--in)); } }
+@keyframes vt-up { from { opacity: 0; transform: translateY(60%); } }
+html[data-nav="none"]::view-transition-group(*),
+html[data-nav="none"]::view-transition-old(*),
+html[data-nav="none"]::view-transition-new(*) { animation: none; }
+
+/* Quien pide menos movimiento recibe los mismos cambios, sin desplazamientos. */
 @media (prefers-reduced-motion: reduce) {
-  .loader-spin, .loader-after, .loader-handle { animation: none; }
+  *, ::before, ::after, ::backdrop {
+    animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .loader-spin, .loader-after, .loader-handle, .skeleton::after { animation: none !important; }
   .loader-after { clip-path: inset(0 0 0 50%); }
   .loader-handle { transform: translateX(50px); }
 }

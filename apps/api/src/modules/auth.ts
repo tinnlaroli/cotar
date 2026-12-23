@@ -4,6 +4,7 @@ import {
   meResponse, requestCodeBody, sessionResponse, updateMeBody, verifyCodeBody,
 } from '@cotar/shared';
 import { AppError } from '../errors.ts';
+import { STORED_BYTES } from '../db/sql.ts';
 import type { Deps } from '../app.ts';
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest();
@@ -125,7 +126,7 @@ export function authRoutes(app: FastifyInstance, deps: Deps) {
 
   app.get('/me', { preHandler: requireSession }, async (req) => db.withUser(req.userId, async (tx) => {
     const user = (await tx.query('SELECT id, name, email FROM users')).rows[0];
-    const usage = await tx.query<{ bytes: string }>('SELECT coalesce(sum(bytes), 0) AS bytes FROM photos');
+    const usage = await tx.query<{ bytes: string }>(`SELECT ${STORED_BYTES} AS bytes`);
     return meResponse.parse({
       user, usage: { bytes: Number(usage.rows[0]!.bytes), limitBytes: config.USER_QUOTA_BYTES },
       maxUploadBytes: config.MAX_UPLOAD_BYTES,

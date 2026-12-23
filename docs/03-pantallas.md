@@ -8,6 +8,8 @@ flowchart LR
   H --> P[Proyecto]
   H --> T[Papelera]
   P --> E[Etapa]
+  P --> K[Compras]
+  E --> K
   P --> S[Sheet de compartir]
   E --> U[Sheet de subida]
   E --> D[Detalle de foto]
@@ -58,7 +60,7 @@ WCAG AA pide 4.5 en texto y 3 en íconos. Los dos acentos **no sirven como color
 
 ## 2. Proyecto
 
-Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de etapas con estado, conteo y miniatura; se reordenan con arrastre o con "Subir / Bajar" del menú, que también sirve para teclado y lector de pantalla.
+Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de etapas con estado, conteo y miniatura; *(pendiente)* se reordenan con arrastre o con "Subir / Bajar" del menú, que también sirve para teclado y lector de pantalla.
 
 **Descargar obra** (menú `⋯`): muestra "84 fotos · 260 MB", permite elegir toda la obra o una etapa, y avisa "Incluye tus fotos privadas y puede contener la ubicación donde se tomaron". Sugiere usar Wi-Fi.
 
@@ -80,10 +82,11 @@ Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de e
 └──────────────────────────────┘
 ```
 
-- **Pestañas:** conservan su posición de scroll y quedan en la URL (`?tab=after`).
+- **Pestañas:** conservan su posición de scroll y quedan en la URL (`?tab=despues`).
 - **Estado:** cambia al instante y se revierte con aviso si falla.
 - **Notas:** se guardan al salir del campo, con "Guardado" visible.
-- **Selección múltiple** (mantener presionado o `Seleccionar`): destacar, hacer privada, cambiar tipo, enviar a papelera. Al elegir dos fotos aparece `Comparar`.
+- **Compras:** tarjeta con el total y la cantidad de compras de la etapa.
+- **Selección múltiple** *(pendiente)* (mantener presionado o `Seleccionar`): destacar, hacer privada, cambiar tipo, enviar a papelera. Al elegir dos fotos aparece `Comparar`.
 - **Papelera:** aviso con `Deshacer`, sin diálogo de confirmación, porque hay 30 días para recuperar.
 - **Vacío por pestaña:** en Antes, "Toma fotos antes de empezar. Después ya no se podrá."
 
@@ -136,6 +139,15 @@ Solo los dos estados con ✓ cuentan como respaldo. Al terminar **todas**: "8 fo
 
 Foto a pantalla completa, fecha con su origen, descripción, tipo, `Destacada para reporte`, `Privada`, `Descargar original` y `Enviar a papelera`. Muestra "Tomada" y "Subida" por separado.
 
+- **Gestos:** deslizar cambia de foto, pellizcar o tocar dos veces amplía y bajar cierra. Con teclado, flechas y Escape.
+- **Editar:** descripción, fecha, momento, etapa y privada. Solo se envía lo que cambió; así una fecha de cámara no pasa a "editada" sin querer.
+- **Borrar** cierra el visor para que `Deshacer` quede a la vista.
+- `Descargar original` llega con el ZIP, en el Sprint 3.
+
+## 6b. Compras
+
+Catálogo de materiales de la obra, agrupado por etapa con subtotales, filtro por etapa y buscador a partir de 6 compras. Cada compra guarda material, marca o color, cantidad, total pagado, tienda, fecha y una foto del material o recibo. Las que no tienen precio se avisan junto al total.
+
 ## 7. Sheet de compartir
 
 ```text
@@ -166,6 +178,8 @@ Solo lectura, sin menú de la app ni inicio de sesión: nombre, descripción, et
 | `ProjectCard` | `summary` | Portada, progreso y conteos |
 | `StageStatusControl` | `value, onChange` | Grupo de radio con tres estados |
 | `PhotoGrid` | `photos, selection, onSelect` | Cuadrícula con carga diferida |
+| `PhotoViewer` | `photos, index, onIndex, actions` | Gestos y pantalla completa; solo monta la foto visible y sus vecinas |
+| `PurchaseSheet` | `purchase, stages` | Crear y editar compras, con reintento de la foto |
 | `UploadSheet` | `stageId, defaultType` | Orquesta lectura, edición y cola |
 | `useUploadQueue` | `stageId` | Estados, concurrencia y reintentos; en v2 persiste en IndexedDB |
 | `BackupBadge` | `state` | Único lugar que decide el texto de respaldo |
@@ -176,3 +190,19 @@ Solo lectura, sin menú de la app ni inicio de sesión: nombre, descripción, et
 | `EmptyState` | `title, body, action` | Guía cuando no hay contenido |
 
 Cada pantalla define cuatro estados: cargando (esqueleto del tamaño final), vacío, error con reintento y sin conexión.
+
+## Movimiento
+
+El movimiento explica de dónde viene cada cosa; no decora. Dura menos de medio segundo y nunca retrasa un toque.
+
+| Momento | Qué se mueve |
+|---|---|
+| Cambiar de pantalla | Avanza hacia la izquierda y regresa hacia la derecha; portada y títulos viajan a su nuevo lugar |
+| Abrir o cerrar una foto | La miniatura crece hasta ser la foto grande, y de regreso |
+| Cambiar de pestaña | La marca de color se desliza y las fotos entran por ese lado |
+| Cargar | Esqueleto con brillo, visible solo si la espera se nota |
+| Paneles | Suben y bajan; en el teléfono también se cierran arrastrando |
+| Respaldo | La barra avanza y el ✓ se dibuja solo cuando el servidor confirmó |
+
+- Los nombres `vt-*` de `index.css` solo valen durante una navegación (`html[data-nav]`) y no se repiten en una misma pantalla.
+- Con "reducir movimiento" activado, los mismos cambios ocurren sin desplazamientos. Un navegador sin transiciones cambia de pantalla sin animar.

@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import {
   createProjectBody, createStageBody, idParams, projectDetail, projectsResponse, projectSummary,
-  stageDetail, stageSummary,
+  stageDetail, stageSummary, updateProjectBody, updateStageBody,
 } from '@cotar/shared';
 import type { Deps } from '../app.ts';
 import type { Tx } from '../db/pools.ts';
+import { patchRow, purchaseTotals } from '../db/sql.ts';
 import { AppError, notFound } from '../errors.ts';
 
 const MAX_PROJECTS = 200;
@@ -61,7 +62,7 @@ export function projectRoutes(app: FastifyInstance, { db, cloudinary, requireSes
          WHERE s.project_id = $1 AND s.deleted_at IS NULL
          ORDER BY s.sort_order, s.created_at, s.id`, [id]);
       return projectDetail.parse({
-        ...project,
+        ...project, purchases: await purchaseTotals(tx, 's.project_id = $1', id),
         stages: stages.rows.map((s) => ({ ...s, photosTotal: s.total, coverUrl: thumb(s.cover) })),
       });
     });
@@ -86,18 +87,41 @@ export function projectRoutes(app: FastifyInstance, { db, cloudinary, requireSes
 
   app.get('/stages/:id', auth, async (req) => {
     const { id } = idParams.parse(req.params);
-    const row = await db.withUser(req.userId, async (tx) => (await tx.query(
-      `SELECT s.id, s.project_id, p.name AS project_name, s.name, s.status,
+    const row = await db.withUser(req.userId, async (tx) => {
+      const stage = (await tx.query(
+      `SELECT s.id, s.project_id, p.name AS project_name, s.name, s.status, s.notes,
          (count(f.id) FILTER (WHERE f.type = 'BEFORE'))::int   AS before,
          (count(f.id) FILTER (WHERE f.type = 'PROGRESS'))::int AS progress,
          (count(f.id) FILTER (WHERE f.type = 'AFTER'))::int    AS after
        FROM stages s JOIN projects p ON p.id = s.project_id AND p.deleted_at IS NULL
        LEFT JOIN photos f ON f.stage_id = s.id AND f.deleted_at IS NULL
-       WHERE s.id = $1 AND s.deleted_at IS NULL GROUP BY s.id, p.id`, [id])).rows[0]);
-    if (!row) throw notFound();
+       WHERE s.id = $1 AND s.deleted_at IS NULL GROUP BY s.id, p.id`, [id])).rows[0];
+      if (!stage) throw notFound();
+      return { ...stage, purchases: await purchaseTotals(tx, 's.id = $1', id) };
+    });
     return stageDetail.parse({
       ...row, projectId: row.project_id, projectName: row.project_name,
       counts: { BEFORE: row.before, PROGRESS: row.progress, AFTER: row.after },
     });
+  });
+
+  app.patch('/projects/:id', auth, async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const body = updateProjectBody.parse(req.body);
+    const changed = await db.withUser(req.userId, (tx) => patchRow(tx, 'projects', id, {
+      name: body.name, description: body.description, location: body.location,
+    }));
+    if (!changed) throw notFound();
+    return reply.code(204).send();
+  });
+
+  app.patch('/stages/:id', auth, async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const body = updateStageBody.parse(req.body);
+    const changed = await db.withUser(req.userId, (tx) => patchRow(tx, 'stages', id, {
+      name: body.name, status: body.status, notes: body.notes,
+    }));
+    if (!changed) throw notFound();
+    return reply.code(204).send();
   });
 }

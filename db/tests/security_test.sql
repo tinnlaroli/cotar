@@ -46,6 +46,10 @@ FROM (VALUES
 INSERT INTO photo_pairs (stage_id, title, before_photo_id, after_photo_id) VALUES
   ('a0000000-0000-4000-8000-000000000003','par-visible','a0000000-0000-4000-8000-000000000011','a0000000-0000-4000-8000-000000000012'),
   ('a0000000-0000-4000-8000-000000000003','par-con-privada','a0000000-0000-4000-8000-000000000011','a0000000-0000-4000-8000-000000000013');
+INSERT INTO purchases (id, stage_id, name, store, total_cents, purchased_on, deleted_at) VALUES
+  ('a0000000-0000-4000-8000-000000000021','a0000000-0000-4000-8000-000000000003','COMPRA-SECRETA','TIENDA-SECRETA',125050,'2026-12-01',NULL),
+  ('a0000000-0000-4000-8000-000000000022','a0000000-0000-4000-8000-000000000003','compra-vieja',NULL,NULL,'2026-10-01',now() - interval '31 days'),
+  ('b0000000-0000-4000-8000-000000000021','b0000000-0000-4000-8000-000000000003','de-beto',NULL,100,'2026-12-01',NULL);
 
 -- 1. Integridad
 SELECT pg_temp.must_fail($q$INSERT INTO photo_pairs (stage_id, before_photo_id, after_photo_id) VALUES
@@ -59,6 +63,7 @@ SET LOCAL ROLE cotar_app;
 DO $$ BEGIN
   ASSERT (SELECT count(*) FROM projects) = 0, 'sin identidad se ven proyectos';
   ASSERT (SELECT count(*) FROM photos) = 0,   'sin identidad se ven fotos';
+  ASSERT (SELECT count(*) FROM purchases) = 0, 'sin identidad se ven compras';
 END $$;
 
 -- 3. Como Ana: ve lo suyo, no lo de Beto
@@ -68,6 +73,7 @@ DO $$ DECLARE n int; BEGIN
   ASSERT (SELECT count(*) FROM stages) = 2,   'Ana debe ver 2 etapas';
   ASSERT (SELECT count(*) FROM photos WHERE cloudinary_public_id = 'de-beto') = 0, 'Ana ve foto de Beto';
   ASSERT (SELECT count(*) FROM users) = 1,    'Ana ve otros usuarios';
+  ASSERT (SELECT count(*) FROM purchases) = 2, 'Ana debe ver solo sus 2 compras';
   ASSERT (SELECT progress_pct = 50 AND photos_total = 4 AND stages_total = 2 FROM project_summaries), 'resumen incorrecto';
   -- Todas las fotos de prueba comparten hash: buscar repetidas no debe revelar la de Beto.
   ASSERT (SELECT count(*) FROM photos WHERE content_hash = sha256('mismo-archivo'::bytea)) = 6,
@@ -87,6 +93,11 @@ SELECT pg_temp.must_fail($q$UPDATE projects SET owner_id = 'b0000000-0000-4000-8
   '42501', 'cambiar owner_id');
 SELECT pg_temp.must_fail('UPDATE photos SET content_hash = sha256(''x''::bytea)', '42501', 'alterar el hash de una foto');
 SELECT pg_temp.must_fail('DELETE FROM photos', '42501', 'borrado físico desde la app');
+SELECT pg_temp.must_fail('DELETE FROM purchases', '42501', 'borrado físico de compras desde la app');
+SELECT pg_temp.must_fail($q$INSERT INTO purchases (stage_id, name, purchased_on) VALUES
+  ('b0000000-0000-4000-8000-000000000003','x','2026-12-01')$q$, '42501', 'comprar en etapa ajena');
+SELECT pg_temp.must_fail($q$UPDATE purchases SET stage_id = 'b0000000-0000-4000-8000-000000000003'$q$,
+  '42501', 'mover compra a etapa ajena');
 SELECT pg_temp.must_fail('SELECT * FROM sessions', '42501', 'leer sesiones desde la app');
 INSERT INTO audit_log (user_id, action) VALUES ('a0000000-0000-4000-8000-000000000001', 'share.enabled');
 SELECT pg_temp.must_fail('DELETE FROM audit_log', '42501', 'borrar bitácora');
@@ -95,6 +106,7 @@ SELECT pg_temp.must_fail('UPDATE audit_log SET action = ''x.y''', '42501', 'alte
 -- 4. Enlace público
 SET LOCAL ROLE cotar_public;
 SELECT pg_temp.must_fail('SELECT * FROM public.photos', '42501', 'rol público lee tablas');
+SELECT pg_temp.must_fail('SELECT * FROM public.purchases', '42501', 'rol público lee compras');
 SELECT pg_temp.must_fail($q$SELECT share.active_project_id('a0000000-0000-4000-8000-00000000000f')$q$,
   '42501', 'rol público obtiene id interno');
 DO $$
@@ -135,6 +147,9 @@ DO $$ DECLARE n int; BEGIN
   GET DIAGNOSTICS n = ROW_COUNT;
   ASSERT n = 1, format('la purga borró %s fotos, debía borrar 1', n);
   ASSERT NOT EXISTS (SELECT 1 FROM photos WHERE cloudinary_public_id = 'papelera-vieja'), 'purgó la foto equivocada';
+  DELETE FROM purchases;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  ASSERT n = 1, format('la purga borró %s compras, debía borrar 1', n);
 END $$;
 
 -- 7. Proyecto borrado hace 31 días: se purga de abajo hacia arriba
@@ -142,7 +157,7 @@ RESET ROLE;
 UPDATE projects SET deleted_at = now() - interval '31 days' WHERE id = 'a0000000-0000-4000-8000-000000000002';
 SET LOCAL ROLE cotar_system;
 DO $$ BEGIN
-  DELETE FROM photos; DELETE FROM stages; DELETE FROM projects;
+  DELETE FROM photos; DELETE FROM purchases; DELETE FROM stages; DELETE FROM projects;
   ASSERT (SELECT count(*) FROM photos) = 1 AND (SELECT count(*) FROM stages) = 1, 'la purga tocó datos de Beto';
   ASSERT NOT EXISTS (SELECT 1 FROM projects WHERE name = 'Casa Ana'), 'proyecto vencido no se purgó';
 END $$;

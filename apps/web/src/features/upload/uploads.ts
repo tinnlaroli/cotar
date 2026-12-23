@@ -4,7 +4,7 @@ import { queryClient } from '../../app/query.ts';
 import { api, ApiError } from '../../lib/api.ts';
 import { createUploadQueue, isActive } from './queue.ts';
 
-function sendFile(ticket: UploadTicket, file: Blob, onProgress: (fraction: number) => void) {
+export function sendFile(ticket: UploadTicket, file: Blob, onProgress: (fraction: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const form = new FormData();
     for (const [name, value] of Object.entries(ticket.fields)) form.append(name, value);

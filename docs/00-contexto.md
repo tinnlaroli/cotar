@@ -18,11 +18,13 @@ Diseñar y construir el MVP de **Cotar**, PWA mobile-first para gestión visual,
 
 - Los cuatro entregables y `04-seguridad.md` están escritos.
 - Sprint 1 construido y probado en local contra PostgreSQL 18 y la cuenta real de Cloudinary. Falta publicarlo y probarlo en teléfonos.
+- Sprint 2 construido y probado en local: comparador, visor, edición, papelera, avance, notas y compras. Lo que falta está en `05-plan.md`.
 - El CI está escrito, pero no ha corrido: el repositorio es solo local.
 
 ## Confirmado por la persona
 
 - Agregar al MVP la descarga en ZIP y la detección de repetidas (22 dic 2026).
+- Sprint 2 con visor deslizable y un catálogo de compras de materiales por etapa (22 dic 2026).
 - Quiere hosting gratuito. Propuesta sin confirmar: Render, Neon, Resend y Cloudflare R2 para la segunda copia.
 - Ya abrió su cuenta de Cloudinary.
 
@@ -38,9 +40,11 @@ Aprobadas por la persona al iniciar el Sprint 1 (22 dic 2026), junto con dos cor
 | Fastify, Zod y `pg`, en un solo origen | El backend no estaba definido |
 | RLS y tres roles de base | Aislamiento aunque falle la API |
 | Acentos solo como relleno | No alcanzan contraste para texto |
+| Logo A, la C partida (`marca/a.svg`) | Es el antes y después; aceptado "más o menos", se puede afinar |
+| Compras aparte del enlace público; sin precio no cuentan como $0 | Los gastos son privados y el total no debe engañar |
 | Columnas `[+]` y tablas de soporte | Motivo en `001_init.sql` |
 
 ## Pendiente
 
-- **De la persona:** elegir logo (`marca/conceptos.png`; la A se usa de forma provisional); abrir cuentas de Render, Neon y Resend para publicar; revisar qué pide Infonavit; validar el aviso de privacidad con una persona abogada.
-- **Siguiente paso:** publicar y cerrar la puerta de salida del Sprint 1 en `05-plan.md`.
+- **De la persona:** abrir cuentas de Render, Neon y Resend para publicar; revisar qué pide Infonavit; validar el aviso de privacidad con una persona abogada.
+- **Siguiente paso:** publicar y cerrar las puertas de salida de los Sprints 1 y 2 en `05-plan.md`.

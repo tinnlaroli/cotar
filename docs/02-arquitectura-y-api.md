@@ -212,10 +212,24 @@ Se usa un **código de 6 dígitos y no un enlace mágico**: en iPhone el enlace 
 | `DELETE /projects/:id` | — | A la papelera |
 | `POST /projects/:id/restore` | — | |
 | `POST /projects/:id/stages` | `{ name }` | Se agrega al final |
-| `PUT /projects/:id/stages/order` | `{ stageIds: uuid[] }` | Debe traer todas las etapas activas |
+| `PUT /projects/:id/stages/order` *(pendiente)* | `{ stageIds: uuid[] }` | Debe traer todas las etapas activas |
 | `GET /stages/:id` | — | |
 | `PATCH /stages/:id` | `{ name?, status?, notes? }` | |
 | `DELETE /stages/:id` · `POST /stages/:id/restore` | — | |
+
+### Compras de materiales
+
+| Método y ruta | Cuerpo | Notas |
+|---|---|---|
+| `GET /projects/:id/purchases` | — | Todas las de la obra; la web filtra y suma por etapa |
+| `POST /stages/:id/purchases` | `{ name, details?, quantity?, unit?, totalCents?, store?, purchasedOn }` | `201` con la compra |
+| `PATCH /purchases/:id` | Los mismos campos y `stageId` | |
+| `POST /purchases/:id/image` | `{ uploadId }` | Foto del material o recibo; usa la misma subida firmada y verificada |
+| `DELETE /purchases/:id` · `POST /purchases/:id/restore` | — | |
+
+- El dinero viaja en centavos enteros (MXN). Sin precio es `null`, no `0`.
+- La compra se guarda antes que su foto: si la foto falla, la compra no se pierde.
+- Las compras nunca salen por el enlace público.
 
 ### Fotos
 
@@ -225,7 +239,7 @@ Se usa un **código de 6 dígitos y no un enlace mágico**: en iPhone el enlace 
 | `POST /stages/:id/uploads` | `{ files: [{ clientId, mime, bytes, sha256, allowDuplicate? }] }` | Máximo 20 por petición |
 | `POST /uploads/:id/confirm` | `{ type, caption?, takenAt, takenAtSource, isPrivate?, isFeatured?, isOriginal }` | `201`; `409` si aún no llega a Cloudinary; `422` si no coincide |
 | `PATCH /photos/:id` | `{ type?, caption?, takenAt?, isFeatured?, isPrivate?, stageId? }` | Cambiar `takenAt` fija `MANUAL` en el servidor |
-| `GET /photos/:id/original` | — | `{ url, expiresAt }` |
+| `GET /photos/:id/original` *(pendiente)* | — | `{ url, expiresAt }` |
 | `DELETE /photos/:id` · `POST /photos/:id/restore` | — | |
 | `GET /trash` | — | Con días restantes |
 
@@ -303,7 +317,7 @@ Casa Centro/
 |---|---|
 | `GET /stages/:id/pairs` | — |
 | `POST /stages/:id/pairs` | `{ title?, beforePhotoId, afterPhotoId }` |
-| `PATCH /pairs/:id` | `{ title }` |
+| `PATCH /pairs/:id` *(pendiente)* | `{ title }` |
 | `DELETE /pairs/:id` | Borra el par, no las fotos |
 
 ### Compartir (dueño)
@@ -335,7 +349,7 @@ Casa Centro/
 
 ## Purga nocturna
 
-1. Obtener `app.purgeable_photo_ids()`: más de 30 días desde que se borró la foto, su etapa o su proyecto.
+1. Obtener `app.purgeable_photo_ids()` y `app.purgeable_purchase_ids()`: más de 30 días desde que se borró la foto, su etapa o su proyecto.
 2. Destruir en Cloudinary con `invalidate=true`. "No encontrado" cuenta como éxito.
 3. Solo entonces borrar la fila. Si algo falla entre 2 y 3, la siguiente corrida lo repite sin daño.
 4. Borrar etapas y proyectos vencidos, intentos sin confirmar, sesiones y códigos caducados.

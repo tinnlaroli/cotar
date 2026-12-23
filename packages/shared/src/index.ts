@@ -35,6 +35,15 @@ export const createProjectBody = z.strictObject({
   stages: z.array(name).max(30).optional(),
 });
 export const createStageBody = z.strictObject({ name });
+/** En una edición, lo que no viene no cambia; un texto vacío borra el valor. */
+const notEmpty = (v: object) => Object.values(v).some((x) => x !== undefined);
+const EMPTY_PATCH = 'No hay nada que cambiar.';
+export const updateProjectBody = z.strictObject({
+  name: name.optional(), description: optionalText(2000), location: optionalText(300),
+}).refine(notEmpty, EMPTY_PATCH);
+export const updateStageBody = z.strictObject({
+  name: name.optional(), status: z.enum(STAGE_STATUSES).optional(), notes: optionalText(10_000),
+}).refine(notEmpty, EMPTY_PATCH);
 export const createUploadsBody = z.strictObject({
   files: z.array(z.strictObject({
     clientId: z.string().min(1).max(64),
@@ -44,18 +53,45 @@ export const createUploadsBody = z.strictObject({
     allowDuplicate: z.boolean().optional(),
   })).min(1).max(20),
 });
+const takenAt = z.iso.datetime({ offset: true }).refine((v) => {
+  const t = Date.parse(v);
+  return t >= MIN_TAKEN_AT && t <= Date.now() + FUTURE_TOLERANCE_MS;
+}, 'La fecha debe estar entre 1990 y hoy.');
 export const confirmUploadBody = z.strictObject({
   type: z.enum(PHOTO_TYPES),
   caption: optionalText(500),
-  takenAt: z.iso.datetime({ offset: true }).refine((v) => {
-    const t = Date.parse(v);
-    return t >= MIN_TAKEN_AT && t <= Date.now() + FUTURE_TOLERANCE_MS;
-  }, 'La fecha debe estar entre 1990 y hoy.'),
+  takenAt,
   takenAtSource: z.enum(TAKEN_AT_SOURCES),
   isPrivate: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   isOriginal: z.boolean(),
 });
+export const updatePhotoBody = z.strictObject({
+  type: z.enum(PHOTO_TYPES).optional(), caption: optionalText(500), takenAt: takenAt.optional(),
+  isFeatured: z.boolean().optional(), isPrivate: z.boolean().optional(), stageId: uuid.optional(),
+}).refine(notEmpty, EMPTY_PATCH);
+export const createPairBody = z.strictObject({
+  title: optionalText(120), beforePhotoId: uuid, afterPhotoId: uuid,
+}).refine((v) => v.beforePhotoId !== v.afterPhotoId, 'Elige dos fotos distintas.');
+
+const purchaseFields = {
+  name,
+  details: optionalText(500),
+  quantity: z.number().positive('La cantidad debe ser mayor que cero.').max(999_999_999)
+    .refine((n) => Math.abs(n * 1000 - Math.round(n * 1000)) < 1e-4, 'Usa hasta 3 decimales.').nullish(),
+  unit: optionalText(20),
+  totalCents: z.int().min(0).max(99_999_999_999).nullish(),
+  store: optionalText(120),
+  purchasedOn: z.iso.date().refine((v) => {
+    const t = Date.parse(v);
+    return t >= MIN_TAKEN_AT && t <= Date.now() + FUTURE_TOLERANCE_MS;
+  }, 'La fecha debe estar entre 1990 y hoy.'),
+};
+export const createPurchaseBody = z.strictObject(purchaseFields);
+export const updatePurchaseBody = z.strictObject({
+  ...purchaseFields, name: name.optional(), purchasedOn: purchaseFields.purchasedOn.optional(), stageId: uuid.optional(),
+}).refine(notEmpty, EMPTY_PATCH);
+export const purchaseImageBody = z.strictObject({ uploadId: uuid });
 export const idParams = z.strictObject({ id: uuid });
 export const listPhotosQuery = z.strictObject({
   type: z.enum(PHOTO_TYPES).optional(),
@@ -81,12 +117,15 @@ export const stageSummary = z.object({
   id: uuid, name: z.string(), status: z.enum(STAGE_STATUSES),
   photosTotal: z.number(), coverUrl: z.string().nullable(),
 });
+/** `totalCents` suma solo las compras con precio; `unpriced` dice cuántas faltan. */
+const purchaseTotals = z.object({ count: z.number(), totalCents: z.number(), unpriced: z.number() });
 export const projectDetail = z.object({
   id: uuid, name: z.string(), description: z.string().nullable(), location: z.string().nullable(),
-  stages: z.array(stageSummary),
+  stages: z.array(stageSummary), purchases: purchaseTotals,
 });
 export const stageDetail = z.object({
   id: uuid, projectId: uuid, projectName: z.string(), name: z.string(), status: z.enum(STAGE_STATUSES),
+  notes: z.string().nullable(), purchases: purchaseTotals,
   counts: z.object({ BEFORE: z.number(), PROGRESS: z.number(), AFTER: z.number() }),
 });
 export const photo = z.object({
@@ -96,6 +135,23 @@ export const photo = z.object({
   width: z.number(), height: z.number(), thumbUrl: z.string(), viewUrl: z.string(),
 });
 export const photosResponse = z.object({ items: z.array(photo), nextCursor: z.string().nullable() });
+export const pair = z.object({
+  id: uuid, stageId: uuid, title: z.string().nullable(), before: photo, after: photo,
+});
+export const pairsResponse = z.object({ items: z.array(pair) });
+export const purchase = z.object({
+  id: uuid, stageId: uuid, name: z.string(), details: z.string().nullable(),
+  quantity: z.number().nullable(), unit: z.string().nullable(), totalCents: z.number().nullable(),
+  store: z.string().nullable(), purchasedOn: z.string(),
+  thumbUrl: z.string().nullable(), viewUrl: z.string().nullable(),
+});
+export const purchasesResponse = z.object({ items: z.array(purchase) });
+export const TRASH_KINDS = ['project', 'stage', 'photo', 'purchase'] as const;
+export const trashItem = z.object({
+  kind: z.enum(TRASH_KINDS), id: uuid, name: z.string().nullable(), context: z.string().nullable(),
+  deletedAt: z.string(), daysLeft: z.number(), thumbUrl: z.string().nullable(),
+});
+export const trashResponse = z.object({ items: z.array(trashItem) });
 export const uploadTicket = z.object({
   clientId: z.string(), uploadId: uuid, uploadUrl: z.string(),
   fields: z.record(z.string(), z.string()),
@@ -115,6 +171,12 @@ export type TakenAtSource = (typeof TAKEN_AT_SOURCES)[number];
 export type StageStatus = (typeof STAGE_STATUSES)[number];
 export type UploadMime = (typeof UPLOAD_MIMES)[number];
 export type Photo = z.infer<typeof photo>;
+export type Pair = z.infer<typeof pair>;
+export type Purchase = z.infer<typeof purchase>;
+export type PurchaseInput = z.input<typeof createPurchaseBody>;
+export type TrashItem = z.infer<typeof trashItem>;
+export type TrashKind = (typeof TRASH_KINDS)[number];
+export type StageDetail = z.infer<typeof stageDetail>;
 export type ProjectSummary = z.infer<typeof projectSummary>;
 export type UploadTicket = z.infer<typeof uploadTicket>;
 export type DuplicateInfo = z.infer<typeof duplicateInfo>;

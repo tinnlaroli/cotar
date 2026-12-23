@@ -15,7 +15,7 @@ export function Loader({ label = 'Cargando', full = false, local = false }: {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div role="status" className={`grid place-items-center gap-5 ${full ? 'min-h-dvh' : 'py-16'}`}>
+    <div role="status" className={`skeleton-in grid place-items-center gap-5 ${full ? 'min-h-dvh' : 'py-16'}`}>
       <div className="loader" aria-hidden="true">
         <div className="loader-spin">
           <svg viewBox="0 0 256 256" className="fill-before"><path d={RING} /></svg>

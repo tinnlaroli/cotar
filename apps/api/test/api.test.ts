@@ -45,7 +45,7 @@ after(async () => {
 });
 beforeEach(() => { outage = false; });
 
-type Method = 'GET' | 'POST' | 'PATCH';
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 let ip = 0;
 async function call(method: Method, path: string, body?: unknown, cookie?: string, headers: Record<string, string> = {}) {
   const res = await app.inject({
@@ -81,12 +81,12 @@ function arrive(publicId: string, extra: Partial<CloudinaryResource> = {}) {
     secure_url: `https://res.cloudinary.com/demo/image/authenticated/v1/${publicId}.jpg`, ...extra,
   });
 }
-async function upload(ws: { cookie: string }, stageId: string, content: string, extra = {}) {
+async function upload(ws: { cookie: string }, stageId: string, content: string, extra = {}, info = {}) {
   const res = await call('POST', `/stages/${stageId}/uploads`, { files: [file(content, extra)] }, ws.cookie);
   assert.equal(res.status, 201);
   const ticket = res.body.uploads[0];
   arrive(ticket.fields.public_id);
-  const done = await call('POST', `/uploads/${ticket.uploadId}/confirm`, meta, ws.cookie);
+  const done = await call('POST', `/uploads/${ticket.uploadId}/confirm`, { ...meta, ...info }, ws.cookie);
   assert.equal(done.status, 201);
   return { ticket, photo: done.body };
 }
@@ -174,7 +174,12 @@ test('todas las rutas con sesión responden 401 sin cookie y 404 a otra cuenta',
   const ana = await workspace();
   const beto = await login();
   const stage = ana.stages[0]!.id;
-  const { ticket } = await upload(ana, stage, 'aislamiento');
+  const { ticket, photo } = await upload(ana, stage, 'aislamiento');
+  const { photo: second } = await upload(ana, stage, 'aislamiento-2');
+  const pair = await call('POST', `/stages/${stage}/pairs`, { beforePhotoId: photo.id, afterPhotoId: second.id }, ana.cookie);
+  assert.equal(pair.status, 201);
+  const buy = await call('POST', `/stages/${stage}/purchases`, { name: 'Cemento', purchasedOn: '2026-12-01' }, ana.cookie);
+  assert.equal(buy.status, 201);
   const byId: [Method, string, unknown?][] = [
     ['GET', `/projects/${ana.projectId}`],
     ['POST', `/projects/${ana.projectId}/stages`, { name: 'x' }],
@@ -182,13 +187,25 @@ test('todas las rutas con sesión responden 401 sin cookie y 404 a otra cuenta',
     ['GET', `/stages/${stage}/photos`],
     ['POST', `/stages/${stage}/uploads`, { files: [file('aislamiento')] }],
     ['POST', `/uploads/${ticket.uploadId}/confirm`, meta],
+    ['PATCH', `/projects/${ana.projectId}`, { name: 'x' }],
+    ['PATCH', `/stages/${stage}`, { status: 'DONE' }],
+    ['PATCH', `/photos/${photo.id}`, { caption: 'x' }],
+    ['GET', `/stages/${stage}/pairs`],
+    ['POST', `/stages/${stage}/pairs`, { beforePhotoId: photo.id, afterPhotoId: second.id }],
+    ['DELETE', `/pairs/${pair.body.id}`],
+    ['GET', `/projects/${ana.projectId}/purchases`],
+    ['POST', `/stages/${stage}/purchases`, { name: 'x', purchasedOn: '2026-12-01' }],
+    ['PATCH', `/purchases/${buy.body.id}`, { name: 'x' }],
+    ['POST', `/purchases/${buy.body.id}/image`, { uploadId: ticket.uploadId }],
+    ...[`/projects/${ana.projectId}`, `/stages/${stage}`, `/photos/${photo.id}`, `/purchases/${buy.body.id}`]
+      .flatMap((path): [Method, string][] => [['DELETE', path], ['POST', `${path}/restore`]]),
   ];
   for (const [method, path, body] of byId) {
     assert.equal((await call(method, path, body, beto.cookie)).status, 404, `${method} ${path} con otra cuenta`);
   }
   const own: [Method, string, unknown?][] = [
     ['GET', '/me'], ['PATCH', '/me', { name: 'x' }], ['GET', '/projects'], ['POST', '/projects', { name: 'x' }],
-    ['POST', '/auth/logout-all'],
+    ['POST', '/auth/logout-all'], ['GET', '/trash'],
   ];
   for (const [method, path, body] of [...byId, ...own]) {
     assert.equal((await call(method, path, body)).status, 401, `${method} ${path} sin sesión`);
@@ -288,6 +305,165 @@ test('pagina sin perder ni repetir fotos con la misma fecha', async () => {
   assert.equal(new Set(seen).size, 5);
   assert.equal(seen.length, 5);
   assert.equal((await call('GET', `/stages/${stage}/photos?cursor=xx`, undefined, ws.cookie)).status, 400);
+});
+
+// ── Corregir, comparar y papelera ──
+const get = async (ws: { cookie: string }, path: string) => {
+  const res = await call('GET', path, undefined, ws.cookie);
+  assert.equal(res.status, 200, path);
+  return res.body;
+};
+
+test('el avance y las notas se guardan, y un texto vacío borra', async () => {
+  const ws = await workspace();
+  const stage = `/stages/${ws.stages[0]!.id}`;
+  assert.equal((await call('PATCH', stage, { status: 'DONE', notes: ' Falta sellar ' }, ws.cookie)).status, 204);
+  let detail = await get(ws, stage);
+  assert.deepEqual([detail.status, detail.notes], ['DONE', 'Falta sellar']);
+  assert.equal((await get(ws, '/projects')).items[0].stagesDone, 1);
+  await call('PATCH', stage, { notes: '' }, ws.cookie);
+  detail = await get(ws, stage);
+  assert.deepEqual([detail.status, detail.notes], ['DONE', null], 'lo que no viene no cambia');
+  for (const bad of [{}, { status: 'LISTA' }, { name: ' ' }, { sort_order: 1 }]) {
+    assert.equal((await call('PATCH', stage, bad, ws.cookie)).status, 400);
+  }
+});
+
+test('corregir la fecha la marca como editada y solo se mueve dentro de la misma obra', async () => {
+  const ws = await workspace();
+  const [techo, pintura] = ws.stages as unknown as [{ id: string }, { id: string }];
+  const { photo } = await upload(ws, techo.id, 'corregir');
+  const patch = (body: unknown) => call('PATCH', `/photos/${photo.id}`, body, ws.cookie);
+  const res = await patch({ caption: 'Losa', type: 'AFTER', isFeatured: true });
+  assert.deepEqual([res.body.caption, res.body.type, res.body.takenAtSource], ['Losa', 'AFTER', 'EXIF']);
+  assert.equal((await patch({ takenAt: '2026-11-01T10:00:00Z' })).body.takenAtSource, 'MANUAL');
+  assert.equal((await patch({ takenAt: '2999-01-01T00:00:00Z' })).status, 400);
+  assert.equal((await patch({ takenAtSource: 'EXIF' })).status, 400, 'el origen de la fecha no se declara');
+  assert.equal((await patch({ stageId: pintura.id })).body.stageId, pintura.id);
+  const otherProject = await call('POST', '/projects', { name: 'Otra', stages: ['Patio'] }, ws.cookie);
+  const patio = (await get(ws, `/projects/${otherProject.body.id}`)).stages[0].id;
+  assert.equal((await patch({ stageId: patio })).status, 404);
+});
+
+test('las comparaciones exigen dos fotos de la etapa, no se repiten y bloquean mover la foto', async () => {
+  const ws = await workspace();
+  const [techo, pintura] = ws.stages as unknown as [{ id: string }, { id: string }];
+  const a = (await upload(ws, techo.id, 'par-a')).photo;
+  const b = (await upload(ws, techo.id, 'par-b')).photo;
+  const c = (await upload(ws, pintura.id, 'par-c')).photo;
+  const make = (beforePhotoId: string, afterPhotoId: string) =>
+    call('POST', `/stages/${techo.id}/pairs`, { beforePhotoId, afterPhotoId }, ws.cookie);
+  assert.equal((await make(a.id, a.id)).status, 400);
+  assert.equal((await make(a.id, c.id)).status, 404);
+  const pair = await make(a.id, b.id);
+  assert.deepEqual([pair.status, pair.body.before.id, pair.body.after.id], [201, a.id, b.id]);
+  assert.equal((await make(a.id, b.id)).body.error.code, 'PAIR_EXISTS');
+  assert.equal((await call('PATCH', `/photos/${a.id}`, { stageId: pintura.id }, ws.cookie)).body.error.code, 'PHOTO_IN_PAIR');
+  assert.equal((await call('DELETE', `/pairs/${pair.body.id}`, {}, ws.cookie)).status, 204);
+  assert.equal((await call('PATCH', `/photos/${a.id}`, { stageId: pintura.id }, ws.cookie)).status, 200);
+});
+
+test('borrar y restaurar foto, etapa y obra lo recupera todo, incluidas las comparaciones', async () => {
+  const ws = await workspace();
+  const stage = ws.stages[0]!.id;
+  const a = (await upload(ws, stage, 'papelera-a')).photo;
+  const b = (await upload(ws, stage, 'papelera-b')).photo;
+  await call('POST', `/stages/${stage}/pairs`, { beforePhotoId: a.id, afterPhotoId: b.id }, ws.cookie);
+  const buy = (await call('POST', `/stages/${stage}/purchases`, { name: 'Pintura', totalCents: 5000, purchasedOn: '2026-12-01' }, ws.cookie)).body;
+  const state = async () => ({
+    photos: (await get(ws, `/stages/${stage}/photos`)).items.length,
+    pairs: (await get(ws, `/stages/${stage}/pairs`)).items.length,
+    purchases: (await get(ws, `/stages/${stage}`)).purchases.count,
+  });
+  const full = { photos: 2, pairs: 1, purchases: 1 };
+  assert.deepEqual(await state(), full);
+  const trash = async () => (await get(ws, '/trash')).items.map((i: { kind: string }) => i.kind);
+
+  assert.equal((await call('DELETE', `/photos/${a.id}`, {}, ws.cookie)).status, 204);
+  assert.deepEqual(await state(), { photos: 1, pairs: 0, purchases: 1 });
+  const [item] = (await get(ws, '/trash')).items;
+  assert.deepEqual([item.kind, item.id, item.daysLeft, item.context], ['photo', a.id, 30, 'Casa · Techo']);
+  assert.equal((await call('PATCH', `/photos/${a.id}`, { caption: 'x' }, ws.cookie)).status, 404);
+
+  // Dentro de una etapa borrada no se restaura suelto ni se lista aparte.
+  await call('DELETE', `/stages/${stage}`, {}, ws.cookie);
+  assert.deepEqual(await trash(), ['stage']);
+  assert.equal((await call('POST', `/photos/${a.id}/restore`, {}, ws.cookie)).status, 404);
+  assert.equal((await call('GET', `/stages/${stage}/pairs`, undefined, ws.cookie)).status, 404);
+  await call('DELETE', `/projects/${ws.projectId}`, {}, ws.cookie);
+  assert.deepEqual(await trash(), ['project']);
+  assert.equal((await call('GET', `/projects/${ws.projectId}/purchases`, undefined, ws.cookie)).status, 404);
+  assert.deepEqual((await get(ws, '/projects')).items, []);
+
+  for (const path of [`/projects/${ws.projectId}`, `/stages/${stage}`, `/photos/${a.id}`]) {
+    assert.equal((await call('POST', `${path}/restore`, {}, ws.cookie)).status, 204);
+  }
+  assert.deepEqual(await state(), full);
+  await call('DELETE', `/purchases/${buy.id}`, {}, ws.cookie);
+  assert.deepEqual(await trash(), ['purchase']);
+  assert.equal((await get(ws, `/stages/${stage}`)).purchases.totalCents, 0);
+});
+
+test('borrar dos veces no reinicia los 30 días', async () => {
+  const ws = await workspace();
+  const { photo } = await upload(ws, ws.stages[0]!.id, 'dos-veces');
+  await call('DELETE', `/photos/${photo.id}`, {}, ws.cookie);
+  await admin.query("UPDATE photos SET deleted_at = now() - interval '10 days' WHERE id = $1", [photo.id]);
+  await call('DELETE', `/photos/${photo.id}`, {}, ws.cookie);
+  assert.equal((await get(ws, '/trash')).items[0].daysLeft, 20);
+});
+
+// ── Compras ──
+test('las compras suman al centavo por etapa y por obra, y avisan cuántas no tienen precio', async () => {
+  const ws = await workspace();
+  const [techo, pintura] = ws.stages as unknown as [{ id: string }, { id: string }];
+  const add = (stage: string, body: object) =>
+    call('POST', `/stages/${stage}/purchases`, { name: 'Material', purchasedOn: '2026-12-01', ...body }, ws.cookie);
+  const first = await add(techo.id, { name: 'Impermeabilizante', details: 'Rojo', quantity: 2.5, unit: 'cubetas', totalCents: 10, store: 'La Esquina' });
+  assert.equal(first.status, 201);
+  assert.deepEqual([first.body.quantity, first.body.totalCents, first.body.purchasedOn], [2.5, 10, '2026-12-01']);
+  await add(techo.id, { totalCents: 20 });
+  await add(techo.id, {});
+  await add(pintura.id, { totalCents: 125050 });
+  assert.deepEqual((await get(ws, `/stages/${techo.id}`)).purchases, { count: 3, totalCents: 30, unpriced: 1 });
+  assert.deepEqual((await get(ws, `/projects/${ws.projectId}`)).purchases, { count: 4, totalCents: 125080, unpriced: 1 });
+  assert.equal((await get(ws, `/projects/${ws.projectId}/purchases`)).items.length, 4);
+
+  const moved = await call('PATCH', `/purchases/${first.body.id}`, { stageId: pintura.id, quantity: null, details: '' }, ws.cookie);
+  assert.deepEqual([moved.body.stageId, moved.body.quantity, moved.body.details, moved.body.totalCents], [pintura.id, null, null, 10]);
+  for (const bad of [{ totalCents: -1 }, { totalCents: 1.5 }, { quantity: 0 }, { quantity: 1.23456 }, { purchasedOn: '2026-02-31' }, { purchasedOn: '2999-01-01' }, { name: '' }]) {
+    assert.equal((await add(techo.id, bad)).status, 400, JSON.stringify(bad));
+  }
+});
+
+test('la foto de una compra se verifica, no entra a la galería y cuenta en el espacio usado', async () => {
+  const ws = await workspace();
+  const stage = ws.stages[0]!.id;
+  const buy = (await call('POST', `/stages/${stage}/purchases`, { name: 'Loseta', purchasedOn: '2026-12-01' }, ws.cookie)).body;
+  const ticket = async (content: string) =>
+    (await call('POST', `/stages/${stage}/uploads`, { files: [file(content, { allowDuplicate: true })] }, ws.cookie)).body.uploads[0];
+  const attach = (uploadId: string) => call('POST', `/purchases/${buy.id}/image`, { uploadId }, ws.cookie);
+
+  const one = await ticket('recibo-1');
+  assert.equal((await attach(one.uploadId)).body.error.code, 'NOT_UPLOADED');
+  arrive(one.fields.public_id);
+  const done = await attach(one.uploadId);
+  assert.equal(done.status, 200);
+  assert.match(done.body.thumbUrl, /image\/authenticated\/s--/);
+  assert.equal((await attach(one.uploadId)).status, 200, 'repetir no falla');
+  assert.equal((await call('POST', `/uploads/${one.uploadId}/confirm`, meta, ws.cookie)).status, 404, 'no se reutiliza como foto de la obra');
+  assert.equal((await get(ws, `/stages/${stage}/photos`)).items.length, 0);
+  assert.equal((await get(ws, '/me')).usage.bytes, 100);
+
+  const two = await ticket('recibo-2');
+  arrive(two.fields.public_id);
+  await attach(two.uploadId);
+  assert.ok(destroyed.includes(one.fields.public_id), 'la imagen anterior no queda suelta');
+  assert.equal((await get(ws, '/me')).usage.bytes, 100);
+
+  // Una foto de la obra ya confirmada no se puede adjuntar como recibo.
+  const { ticket: used } = await upload(ws, stage, 'foto-normal');
+  assert.equal((await attach(used.uploadId)).status, 404);
 });
 
 // ── Configuración ──

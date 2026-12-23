@@ -11,7 +11,8 @@ export async function startLocalDb(opts: { dir: string; port: number; password: 
     databaseDir: opts.dir, port: opts.port, user: 'postgres', password: opts.password,
     persistent: opts.persistent, authMethod: 'scram-sha-256',
     initdbFlags: ['--encoding=UTF8', '--locale=C'],
-    postgresFlags: ['-c', 'listen_addresses=127.0.0.1'],
+    // Sin io_workers: en Windows uno podía nacer justo al apagar, quedar huérfano y colgar el cierre.
+    postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'io_method=sync'],
     onLog: () => {}, onError: () => {},
   });
   if (!existsSync(join(opts.dir, 'PG_VERSION'))) await server.initialise();

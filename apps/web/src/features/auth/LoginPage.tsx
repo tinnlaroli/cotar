@@ -27,7 +27,8 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
-      <Logo className="-ml-1 h-16 w-auto self-start" />
+      <Logo className="logo-in -ml-1 h-16 w-auto self-start" />
+      <div key={`${step}${askName}`} className="step">
       <h1 className="mt-8 text-3xl leading-tight">
         {step === 'email' ? 'Las fotos de tu obra, en orden.' : askName ? '¿Cómo te llamas?' : 'Escribe tu código'}
       </h1>
@@ -61,6 +62,7 @@ export function LoginPage() {
           {step === 'email' ? 'Enviar código' : askName ? 'Crear cuenta' : 'Entrar'}
         </button>
       </form>
+      </div>
       {step === 'code' && (
         <div className="mt-4 flex flex-wrap justify-between gap-x-4">
           <button type="button" className="btn-text" disabled={send.isPending} onClick={() => send.mutate()}>Enviar otro código</button>
