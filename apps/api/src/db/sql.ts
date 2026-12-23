@@ -4,6 +4,10 @@ import type { Tx } from './pools.ts';
 export const STORED_BYTES = `((SELECT coalesce(sum(bytes), 0) FROM photos)
   + (SELECT coalesce(sum(image_bytes), 0) FROM purchases))`;
 
+/** Bitácora de seguridad. Sin tokens, correos ni URLs firmadas. */
+export const audit = (tx: Tx, userId: string, action: string, entityId?: string) =>
+  tx.query('INSERT INTO audit_log (user_id, action, entity_id) VALUES ($1, $2, $3)', [userId, action, entityId ?? null]);
+
 type Table = 'projects' | 'stages' | 'photos' | 'purchases';
 
 /**

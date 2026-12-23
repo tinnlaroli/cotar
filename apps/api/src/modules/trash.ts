@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { idParams, trashResponse, type TrashKind } from '@cotar/shared';
 import type { Deps } from '../app.ts';
-import { ACTIVE_STAGE } from '../db/sql.ts';
+import { ACTIVE_STAGE, audit } from '../db/sql.ts';
 import { notFound } from '../errors.ts';
 
 export const TRASH_DAYS = 30; // Igual que app.purgeable_photo_ids(), que es quien manda.
@@ -18,13 +18,16 @@ const KINDS: Record<TrashKind, { path: string; table: string; parentAlive: strin
 export function trashRoutes(app: FastifyInstance, { db, cloudinary, requireSession }: Deps) {
   const auth = { preHandler: requireSession };
 
-  for (const { path, table, parentAlive } of Object.values(KINDS)) {
+  for (const [kind, { path, table, parentAlive }] of Object.entries(KINDS)) {
     const mark = (action: 'delete' | 'restore') => async (userId: string, id: string) => {
-      const res = await db.withUser(userId, (tx) => tx.query(
-        // Repetir la acción no reinicia los 30 días ni falla.
-        `UPDATE ${table} SET deleted_at = ${action === 'delete' ? 'coalesce(deleted_at, now())' : 'NULL'}
-         WHERE id = $1 AND ${parentAlive}`, [id]));
-      if (!res.rowCount) throw notFound();
+      await db.withUser(userId, async (tx) => {
+        const res = await tx.query(
+          // Repetir la acción no reinicia los 30 días ni falla.
+          `UPDATE ${table} SET deleted_at = ${action === 'delete' ? 'coalesce(deleted_at, now())' : 'NULL'}
+           WHERE id = $1 AND ${parentAlive}`, [id]);
+        if (!res.rowCount) throw notFound();
+        await audit(tx, userId, `${kind}.${action}d`, id);
+      });
     };
     const [remove, restore] = [mark('delete'), mark('restore')];
     app.delete(`/${path}/:id`, auth, async (req, reply) => {

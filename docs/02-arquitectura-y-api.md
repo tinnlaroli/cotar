@@ -4,7 +4,7 @@
 
 | Capa | Elección | Motivo |
 |---|---|---|
-| Web | React + Vite + TypeScript + Tailwind CSS v4, `vite-plugin-pwa` | Lo pedido |
+| Web | React + Vite + TypeScript + Tailwind CSS v4, service worker propio | Lo pedido |
 | Datos en cliente | TanStack Query | Caché, reintentos y estados de carga sin código propio |
 | API | Node + Fastify + TypeScript | Validación por esquema en entrada y salida; mismo lenguaje que la web |
 | Contratos | Zod en `packages/shared` | Un solo esquema valida formulario, petición y respuesta |
@@ -194,8 +194,9 @@ sequenceDiagram
 |---|---|---|
 | `POST /auth/code` | `{ email }` | `202` siempre, exista o no la cuenta |
 | `POST /auth/verify` | `{ email, code, name? }` | `200 { user }` + cookie; `401`; `409 NAME_REQUIRED` si la cuenta es nueva y falta el nombre |
-| `GET /me` | — | `{ user, usage: { bytes, limitBytes } }` |
+| `GET /me` | — | `{ user, usage: { bytes, limitBytes }, copies: { photos, pending, reduced } }` |
 | `PATCH /me` | `{ name }` | `200` |
+| `DELETE /me` | `{ email }` | `204`. Todo a la papelera, enlaces apagados y sesiones cerradas; se borra a los 30 días. Entrar antes lo cancela |
 | `POST /auth/logout` | — | `204` |
 | `POST /auth/logout-all` | — | `204`, cierra todos los dispositivos |
 
@@ -239,7 +240,7 @@ Se usa un **código de 6 dígitos y no un enlace mágico**: en iPhone el enlace 
 | `POST /stages/:id/uploads` | `{ files: [{ clientId, mime, bytes, sha256, allowDuplicate? }] }` | Máximo 20 por petición |
 | `POST /uploads/:id/confirm` | `{ type, caption?, takenAt, takenAtSource, isPrivate?, isFeatured?, isOriginal }` | `201`; `409` si aún no llega a Cloudinary; `422` si no coincide |
 | `PATCH /photos/:id` | `{ type?, caption?, takenAt?, isFeatured?, isPrivate?, stageId? }` | Cambiar `takenAt` fija `MANUAL` en el servidor |
-| `GET /photos/:id/original` *(pendiente)* | — | `{ url, expiresAt }` |
+| `GET /photos/:id/original` | — | `{ url, expiresAt }` |
 | `DELETE /photos/:id` · `POST /photos/:id/restore` | — | |
 | `GET /trash` | — | Con días restantes |
 
@@ -289,8 +290,8 @@ Una foto en las respuestas (sin `url`, `cloudinary_public_id` ni `public_ref`):
 
 | Método y ruta | Notas |
 |---|---|
-| `GET /projects/:id/export/summary` | `{ photos, bytes, stages: [{ id, name, photos, bytes }] }`, para avisar el tamaño |
-| `GET /projects/:id/export` | ZIP de toda la obra |
+| `GET /projects/:id/export/summary` | `{ photos, bytes, exportsLeft, stages: [{ id, name, photos, bytes }] }`, para avisar el tamaño |
+| `GET /projects/:id/export?tz=` | ZIP de toda la obra; `tz` pone la hora local en los nombres |
 | `GET /stages/:id/export` | ZIP de una etapa; recomendado si la obra es grande |
 
 ```text
@@ -299,15 +300,17 @@ Casa Centro/
 │  ├─ Antes/2026-12-14_1032_001.jpg
 │  ├─ Proceso/
 │  └─ Después/
+│  └─ Compras/      # fotos de recibos
 ├─ 02 Pintura/
 ├─ fotos.csv        # archivo, etapa, tipo, fecha y su origen, descripción
+├─ compras.csv      # solo si hay compras
 └─ faltantes.txt    # solo si alguna foto no se pudo leer
 ```
 
 - Solo para el dueño. Incluye las privadas y excluye la papelera. Lleva los **originales, que pueden contener GPS**: la app lo avisa.
 - La API lee de Cloudinary una foto a la vez y la transmite sin guardarla en disco ni comprimirla. Usa ZIP64 para superar 4 GB.
 - La consulta a la base termina antes de empezar a transmitir.
-- Si una foto falla tras los reintentos, se anota en `faltantes.txt`; el ZIP no se presenta como completo sin decirlo.
+- Cada original se compara con el tamaño y el SHA-256 guardados. Si una foto falla tras los reintentos, se anota en `faltantes.txt`; el ZIP no se presenta como completo sin decirlo.
 - Los nombres se limpian (`/`, `\`, `..`, caracteres de control) para evitar rutas maliciosas. En el CSV, las celdas que empiezan con `=`, `+`, `-` o `@` se neutralizan.
 - Consume ancho de banda de Cloudinary: bajar 3 GB gasta unos 3 créditos del plan gratis.
 
@@ -325,7 +328,7 @@ Casa Centro/
 | Método y ruta | Cuerpo | Efecto |
 |---|---|---|
 | `GET /projects/:id/share` | — | `{ enabled, url, expiresAt, publicPhotos, privatePhotos }` |
-| `PUT /projects/:id/share` | `{ enabled, expiresAt? }` | Activa o revoca |
+| `PUT /projects/:id/share` | `{ enabled, expiresAt? }` | Activa o revoca; sin `expiresAt` no caduca |
 | `POST /projects/:id/share/rotate` | — | Token nuevo; el anterior deja de funcionar |
 
 ### Pública
@@ -354,4 +357,17 @@ Casa Centro/
 3. Solo entonces borrar la fila. Si algo falla entre 2 y 3, la siguiente corrida lo repite sin daño.
 4. Borrar etapas y proyectos vencidos, intentos sin confirmar, sesiones y códigos caducados.
 
-La base rechaza purgar antes de 30 días aunque la tarea tenga un error.
+La base rechaza purgar antes de 30 días aunque la tarea tenga un error. Corre un minuto después de arrancar y cada 24 h, porque un servidor gratuito se duerme.
+
+## Segunda copia
+
+`npm run copia` guarda en una carpeta fuera de Cloudinary los originales y un `datos-AAAA-MM-DD.json` con usuarios, obras, etapas, fotos, compras y comparaciones.
+
+- Comprueba tamaño y SHA-256 antes de marcar `photos.copied_at`. Si el archivo desaparece de la carpeta, deja de contar como copiado en la siguiente corrida.
+- Nunca borra de la carpeta: si la base se dañara, sería la única copia. Por eso puede conservar fotos ya purgadas.
+- `npm run restaurar` exige una base migrada y vacía. Vuelve a subir a Cloudinary solo lo que falte, con el mismo identificador.
+- En producción se ejecuta desde una computadora con `DATABASE_URL_ADMIN` y las claves de Cloudinary de ese entorno. Hay que correrlo a mano o programarlo; el servidor gratuito no tiene disco propio.
+
+## PWA
+
+`apps/web/sw.js` guarda la interfaz compilada y nada más. La lista de archivos y la versión las genera `vite.config.ts`, sin dependencia adicional. Solo se registra en la versión compilada, no en `npm run dev`.

@@ -1,10 +1,10 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
-  meResponse, requestCodeBody, sessionResponse, updateMeBody, verifyCodeBody,
+  deleteAccountBody, meResponse, requestCodeBody, sessionResponse, updateMeBody, verifyCodeBody,
 } from '@cotar/shared';
 import { AppError } from '../errors.ts';
-import { STORED_BYTES } from '../db/sql.ts';
+import { audit, STORED_BYTES } from '../db/sql.ts';
 import type { Deps } from '../app.ts';
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest();
@@ -100,6 +100,8 @@ export function authRoutes(app: FastifyInstance, deps: Deps) {
         found = (await find()).rows[0]!;
       }
       if (previous) await tx.query('DELETE FROM sessions WHERE token_hash = $1', [sha256(previous)]);
+      // Entrar antes de los 30 días cancela la eliminación. Sus obras siguen en la papelera.
+      await tx.query('UPDATE users SET delete_requested_at = NULL WHERE id = $1 AND delete_requested_at IS NOT NULL', [found.id]);
       await tx.query(
         `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))`,
         [sha256(token), found.id, SESSION_DAYS]);
@@ -127,9 +129,12 @@ export function authRoutes(app: FastifyInstance, deps: Deps) {
   app.get('/me', { preHandler: requireSession }, async (req) => db.withUser(req.userId, async (tx) => {
     const user = (await tx.query('SELECT id, name, email FROM users')).rows[0];
     const usage = await tx.query<{ bytes: string }>(`SELECT ${STORED_BYTES} AS bytes`);
+    const copies = (await tx.query(
+      `SELECT count(*)::int AS photos, (count(*) FILTER (WHERE copied_at IS NULL))::int AS pending,
+              (count(*) FILTER (WHERE NOT is_original))::int AS reduced FROM photos WHERE deleted_at IS NULL`)).rows[0];
     return meResponse.parse({
       user, usage: { bytes: Number(usage.rows[0]!.bytes), limitBytes: config.USER_QUOTA_BYTES },
-      maxUploadBytes: config.MAX_UPLOAD_BYTES,
+      maxUploadBytes: config.MAX_UPLOAD_BYTES, copies,
     });
   }));
 
@@ -138,5 +143,21 @@ export function authRoutes(app: FastifyInstance, deps: Deps) {
     const user = await db.withUser(req.userId, async (tx) =>
       (await tx.query('UPDATE users SET name = $1 RETURNING id, name, email', [name])).rows[0]);
     return sessionResponse.parse({ user });
+  });
+
+  /** Todo va a la papelera y el enlace público muere ya; la purga lo borra a los 30 días. */
+  app.delete('/me', { preHandler: requireSession }, async (req, reply) => {
+    const body = deleteAccountBody.parse(req.body);
+    await db.withUser(req.userId, async (tx) => {
+      const me = (await tx.query('SELECT email FROM users')).rows[0];
+      if (me.email !== body.email) throw new AppError(400, 'EMAIL_MISMATCH', 'Ese no es el correo de tu cuenta.');
+      await tx.query('UPDATE projects SET deleted_at = now(), is_share_enabled = false WHERE deleted_at IS NULL');
+      await audit(tx, req.userId, 'account.delete_requested');
+    });
+    await db.withSystem(async (tx) => {
+      await tx.query('UPDATE users SET delete_requested_at = now() WHERE id = $1', [req.userId]);
+      await tx.query('DELETE FROM sessions WHERE user_id = $1', [req.userId]);
+    });
+    return clearCookie(reply).code(204).send();
   });
 }

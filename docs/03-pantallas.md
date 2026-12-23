@@ -133,7 +133,7 @@ Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de e
 | Reducida | ✓ Respaldada en tamaño reducido | `is_original = false` |
 | Error | No se subió · Reintentar | |
 
-Solo los dos estados con ✓ cuentan como respaldo. Al terminar **todas**: "8 fotos respaldadas. Conserva también las fotos en tu teléfono: aún falta la segunda copia." Solo cuando exista la segunda copia (Sprint 3) dirá "Ya puedes borrarlas de tu teléfono"; si alguna quedó reducida, lo avisará antes. Cotar nunca borra fotos del teléfono.
+Solo los dos estados con ✓ cuentan como respaldo. Al terminar **todas**: "8 fotos respaldadas. Conserva también las fotos en tu teléfono: aún falta la segunda copia." Solo el panel de cuenta dice "Ya puedes borrarlas de tu teléfono", y solo si **todas** tienen segunda copia; si alguna quedó reducida, lo avisa. Cotar nunca borra fotos del teléfono.
 
 ## 6. Detalle de foto
 
@@ -142,7 +142,7 @@ Foto a pantalla completa, fecha con su origen, descripción, tipo, `Destacada pa
 - **Gestos:** deslizar cambia de foto, pellizcar o tocar dos veces amplía y bajar cierra. Con teclado, flechas y Escape.
 - **Editar:** descripción, fecha, momento, etapa y privada. Solo se envía lo que cambió; así una fecha de cámara no pasa a "editada" sin querer.
 - **Borrar** cierra el visor para que `Deshacer` quede a la vista.
-- `Descargar original` llega con el ZIP, en el Sprint 3.
+- **Descargar original** usa una dirección que caduca en 5 minutos.
 
 ## 6b. Compras
 
@@ -165,7 +165,7 @@ Catálogo de materiales de la obra, agrupado por etapa con subtotales, filtro po
 
 - Apagado por defecto. Antes de activarlo se muestra cuántas fotos quedarán visibles.
 - Informa: "Se verán la descripción del proyecto y los textos y fechas de las fotos. No se comparten tus notas ni la ubicación."
-- **Regenerar** sí pide confirmación: "El enlace anterior dejará de funcionar para quienes ya lo tienen."
+- **Cambiar por uno nuevo** sí pide confirmación: "El enlace anterior dejará de funcionar para quienes ya lo tienen."
 
 ## 8. Vista pública
 

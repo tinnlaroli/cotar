@@ -1,14 +1,16 @@
-import type { Photo } from '@cotar/shared';
+import type { PhotoType } from '@cotar/shared';
 import { useState } from 'react';
 import { formatDateTime, TYPE_LABEL } from '../../lib/format.ts';
 
-const ratio = (p: Photo) => p.width / p.height;
+export interface SliderPhoto { id: string; type: PhotoType; takenAt: string; width: number; height: number; thumbUrl: string; viewUrl: string }
+
+const ratio = (p: SliderPhoto) => p.width / p.height;
 
 /**
  * El control es un <input type="range"> invisible sobre las fotos: dedo, teclado y lector de
  * pantalla funcionan sin código propio. Las dos fotos usan el marco de la primera.
  */
-export function BeforeAfterSlider({ before, after, title }: { before: Photo; after: Photo; title?: string | null }) {
+export function BeforeAfterSlider({ before, after, title }: { before: SliderPhoto; after: SliderPhoto; title?: string | null }) {
   const [value, setValue] = useState(50);
   const [whole, setWhole] = useState(false);
   const differs = Math.abs(ratio(before) / ratio(after) - 1) > 0.1;
@@ -52,7 +54,7 @@ export function BeforeAfterSlider({ before, after, title }: { before: Photo; aft
   );
 }
 
-const Layer = ({ photo: p }: { photo: Photo }) => (
+const Layer = ({ photo: p }: { photo: SliderPhoto }) => (
   <>
     <img src={p.thumbUrl} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
     <img src={p.viewUrl} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />

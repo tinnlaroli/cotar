@@ -12,15 +12,22 @@ import type { Db } from './db/pools.ts';
 import { AppError } from './errors.ts';
 import type { Cloudinary } from './integrations/cloudinary.ts';
 import type { Mailer } from './integrations/mailer.ts';
+import { exportRoutes } from './modules/export.ts';
 import { authRoutes, cookieName, createSessionGuard } from './modules/auth.ts';
 import { pairRoutes } from './modules/pairs.ts';
 import { photoRoutes } from './modules/photos.ts';
 import { projectRoutes } from './modules/projects.ts';
 import { purchaseRoutes } from './modules/purchases.ts';
+import { shareRoutes } from './modules/share.ts';
 import { trashRoutes } from './modules/trash.ts';
+
+import { publicShareRoutes } from './public/share.ts';
 
 export interface Services { config: Config; db: Db; cloudinary: Cloudinary; mailer: Mailer }
 export interface Deps extends Services { requireSession: (req: FastifyRequest) => Promise<void> }
+
+/** El token del enlace público abre la obra: no debe quedar en los registros. */
+export const safePath = (url: string) => url.split('?')[0]!.replace(/^(\/api\/public\/share\/|\/s\/)[^/]+/, '$1[redacted]');
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist/', import.meta.url));
 
@@ -35,7 +42,7 @@ export async function buildApp(services: Services) {
       level: production ? 'info' : 'warn',
       serializers: {
         // Sin query, cuerpo, cookies ni IP: nada de esto debe quedar en los registros.
-        req: (req: FastifyRequest) => ({ method: req.method, path: req.url.split('?')[0] }),
+        req: (req: FastifyRequest) => ({ method: req.method, path: safePath(req.url) }),
       },
     },
   });
@@ -84,8 +91,8 @@ export async function buildApp(services: Services) {
   const sessionCookie = cookieName(production);
   await app.register(rateLimit, {
     max: 300, timeWindow: '1 minute',
-    // Las rutas de acceso siempre cuentan por IP: una cookie inventada no abre un cupo nuevo.
-    keyGenerator: (req) => (req.url.startsWith('/api/auth/') ? req.ip : req.cookies[sessionCookie] ?? req.ip),
+    // Las rutas de acceso y las públicas siempre cuentan por IP: una cookie inventada no abre un cupo nuevo.
+    keyGenerator: (req) => (/^\/api\/(auth|public)\//.test(req.url) ? req.ip : req.cookies[sessionCookie] ?? req.ip),
   });
 
   await app.register(async (api) => {
@@ -107,6 +114,9 @@ export async function buildApp(services: Services) {
     pairRoutes(api, deps);
     purchaseRoutes(api, deps);
     trashRoutes(api, deps);
+    shareRoutes(api, deps);
+    exportRoutes(api, deps);
+    publicShareRoutes(api, services);
   }, { prefix: '/api' });
 
   const hasWeb = existsSync(WEB_DIST);
@@ -121,6 +131,7 @@ export async function buildApp(services: Services) {
   }
   app.setNotFoundHandler((req, reply) => {
     // Un archivo compilado que ya no existe es un 404, no la página de inicio.
+    if (req.url.startsWith('/s/')) reply.header('X-Robots-Tag', 'noindex, nofollow');
     if (hasWeb && req.method === 'GET' && !/^\/(api|assets)\//.test(req.url)) return reply.sendFile('index.html');
     return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'No encontramos lo que buscas.', requestId: req.id } });
   });

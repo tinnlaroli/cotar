@@ -1,13 +1,14 @@
-import type { Photo } from '@cotar/shared';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { formatDateTime, SOURCE_LABEL } from '../../lib/format.ts';
 import { clampView, FIT, resist, swipeStep, zoomAt, type View } from './gestures.ts';
+
+/** Lo mínimo para ver una foto: sirve igual a la app y al enlace público. */
+export interface ViewerPhoto { id: string; caption: string | null; width: number; height: number; thumbUrl: string; viewUrl: string }
 
 interface Gesture { x: number; y: number; at: number; axis: 'x' | 'y' | 'pan' | null; from: View }
 
 /** Pantalla completa: deslizar cambia de foto, pellizcar o tocar dos veces amplía y bajar cierra. */
-export function PhotoViewer({ photos, index, total, onIndex, onClose, actions }: {
-  photos: Photo[]; index: number; total: number; onIndex: (index: number) => void; onClose: () => void; actions: ReactNode;
+export function PhotoViewer({ photos, index, total, onIndex, onClose, details, actions }: {
+  photos: ViewerPhoto[]; index: number; total: number; onIndex: (index: number) => void; onClose: () => void; details: ReactNode; actions?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -146,12 +147,9 @@ export function PhotoViewer({ photos, index, total, onIndex, onClose, actions }:
         <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div key={photo.id} className="swap">
             {photo.caption && <p className="max-h-24 overflow-y-auto font-medium break-words">{photo.caption}</p>}
-            <p className="tabular text-sm text-white/75">
-              {formatDateTime(photo.takenAt)} · {SOURCE_LABEL[photo.takenAtSource]}{photo.isPrivate && ' · Privada'}
-            </p>
-            <p className="tabular text-sm text-white/75">✓ {photo.isOriginal ? 'Respaldada' : 'Respaldada en tamaño reducido'} el {formatDateTime(photo.uploadedAt)}</p>
+            <div className="tabular text-sm text-white/75">{details}</div>
           </div>
-          <div className="mt-3 flex gap-2">{actions}</div>
+          {actions && <div className="mt-3 flex gap-2">{actions}</div>}
         </div>
       </div>
     </dialog>
@@ -159,7 +157,7 @@ export function PhotoViewer({ photos, index, total, onIndex, onClose, actions }:
 }
 
 /** La miniatura ya está en caché: se ve de inmediato mientras llega la grande. */
-function Sharp({ photo: p }: { photo: Photo }) {
+function Sharp({ photo: p }: { photo: ViewerPhoto }) {
   const [sharp, setSharp] = useState(false);
   return (
     <>

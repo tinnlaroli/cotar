@@ -92,6 +92,18 @@ export const updatePurchaseBody = z.strictObject({
   ...purchaseFields, name: name.optional(), purchasedOn: purchaseFields.purchasedOn.optional(), stageId: uuid.optional(),
 }).refine(notEmpty, EMPTY_PATCH);
 export const purchaseImageBody = z.strictObject({ uploadId: uuid });
+/** `null` = sin caducidad. */
+export const updateShareBody = z.strictObject({
+  enabled: z.boolean(),
+  expiresAt: z.iso.datetime().refine((v) => Date.parse(v) > Date.now(), 'La fecha debe ser futura.').nullish(),
+});
+export const deleteAccountBody = z.strictObject({ email });
+export const exportQuery = z.strictObject({
+  /** Zona horaria del teléfono, para que los nombres de archivo digan la hora local. */
+  tz: z.string().max(64).refine((tz) => {
+    try { return !!new Intl.DateTimeFormat('es-MX', { timeZone: tz }); } catch { return false; }
+  }, 'Zona horaria desconocida.').default('America/Mexico_City'),
+});
 export const idParams = z.strictObject({ id: uuid });
 export const listPhotosQuery = z.strictObject({
   type: z.enum(PHOTO_TYPES).optional(),
@@ -106,6 +118,8 @@ export const meResponse = z.object({
   user,
   usage: z.object({ bytes: z.number(), limitBytes: z.number() }),
   maxUploadBytes: z.number(),
+  /** `pending`: sin segunda copia. `reduced`: se achicaron antes de subir. */
+  copies: z.object({ photos: z.number(), pending: z.number(), reduced: z.number() }),
 });
 export const projectSummary = z.object({
   id: uuid, name: z.string(), location: z.string().nullable(), createdAt: z.string(),
@@ -132,6 +146,7 @@ export const photo = z.object({
   id: uuid, stageId: uuid, type: z.enum(PHOTO_TYPES), caption: z.string().nullable(),
   takenAt: z.string(), takenAtSource: z.enum(TAKEN_AT_SOURCES), uploadedAt: z.string(),
   isFeatured: z.boolean(), isPrivate: z.boolean(), isOriginal: z.boolean(),
+  hasSecondCopy: z.boolean(),
   width: z.number(), height: z.number(), thumbUrl: z.string(), viewUrl: z.string(),
 });
 export const photosResponse = z.object({ items: z.array(photo), nextCursor: z.string().nullable() });
@@ -162,6 +177,27 @@ export const duplicateInfo = z.object({
 export const createUploadsResponse = z.object({
   uploads: z.array(uploadTicket), duplicates: z.array(duplicateInfo),
 });
+export const shareResponse = z.object({
+  enabled: z.boolean(), url: z.string(), expiresAt: z.string().nullable(),
+  publicPhotos: z.number(), privatePhotos: z.number(),
+});
+export const originalResponse = z.object({ url: z.string(), expiresAt: z.string() });
+export const exportSummary = z.object({
+  photos: z.number(), bytes: z.number(), exportsLeft: z.number(),
+  stages: z.array(z.object({ id: uuid, name: z.string(), photos: z.number(), bytes: z.number() })),
+});
+/** Lo único que ve quien abre el enlace. Sin ids internos, ubicación, notas, compras ni fotos privadas. */
+export const publicPhoto = z.object({
+  ref: uuid, type: z.enum(PHOTO_TYPES), caption: z.string().nullable(), takenAt: z.string(),
+  width: z.number(), height: z.number(),
+});
+export const publicProject = z.object({
+  name: z.string(), description: z.string().nullable(),
+  stages: z.array(z.object({
+    name: z.string(), status: z.enum(STAGE_STATUSES), photos: z.array(publicPhoto),
+    pairs: z.array(z.object({ title: z.string().nullable(), beforeRef: uuid, afterRef: uuid })),
+  })),
+});
 export const errorResponse = z.object({
   error: z.object({ code: z.string(), message: z.string(), requestId: z.string().optional() }),
 });
@@ -171,6 +207,7 @@ export type TakenAtSource = (typeof TAKEN_AT_SOURCES)[number];
 export type StageStatus = (typeof STAGE_STATUSES)[number];
 export type UploadMime = (typeof UPLOAD_MIMES)[number];
 export type Photo = z.infer<typeof photo>;
+export type PublicPhoto = z.infer<typeof publicPhoto>;
 export type Pair = z.infer<typeof pair>;
 export type Purchase = z.infer<typeof purchase>;
 export type PurchaseInput = z.input<typeof createPurchaseBody>;

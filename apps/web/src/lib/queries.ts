@@ -1,5 +1,5 @@
 import {
-  meResponse, pairsResponse, photosResponse, projectDetail, projectsResponse, purchasesResponse, stageDetail, trashResponse,
+  exportSummary, meResponse, pairsResponse, photosResponse, projectDetail, projectsResponse, publicProject, purchasesResponse, shareResponse, stageDetail, trashResponse,
   type PhotoType,
 } from '@cotar/shared';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
@@ -22,6 +22,15 @@ export const pairsQuery = (stageId: string) => queryOptions({
 });
 export const purchasesQuery = (projectId: string) => queryOptions({
   queryKey: ['data', 'purchases', projectId], queryFn: () => api(purchasesResponse, 'GET', `/projects/${id(projectId)}/purchases`),
+});
+export const shareQuery = (projectId: string) => queryOptions({
+  queryKey: ['data', 'share', projectId], queryFn: () => api(shareResponse, 'GET', `/projects/${id(projectId)}/share`),
+});
+export const exportQuery = (projectId: string) => queryOptions({
+  queryKey: ['data', 'export', projectId], queryFn: () => api(exportSummary, 'GET', `/projects/${id(projectId)}/export/summary`),
+});
+export const publicQuery = (token: string) => queryOptions({
+  queryKey: ['public', token], queryFn: () => api(publicProject, 'GET', `/public/share/${id(token)}`),
 });
 export const trashQuery = queryOptions({ queryKey: ['data', 'trash'], queryFn: () => api(trashResponse, 'GET', '/trash') });
 export const photosQuery = (stageId: string, type: PhotoType) => infiniteQueryOptions({

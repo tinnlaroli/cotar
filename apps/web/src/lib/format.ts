@@ -21,6 +21,11 @@ export function toInputValue(date: Date): string {
   return `${p(date.getFullYear(), 4)}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}`;
 }
 
+export const formatBytes = (bytes: number) => {
+  const mb = bytes / 1e6;
+  return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : mb >= 1 ? `${Math.round(mb)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
+};
+
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 export const formatMoney = (cents: number) => money.format(cents / 100);
 const day = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });

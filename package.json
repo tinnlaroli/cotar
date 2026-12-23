@@ -1,5 +1,6 @@
 {
   "name": "cotar",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
@@ -9,6 +10,8 @@
     "build": "npm run build -w @cotar/web",
     "start": "node apps/api/src/server.ts",
     "migrate": "node apps/api/src/db/migrate.ts",
+    "copia": "node scripts/copia.ts",
+    "restaurar": "node scripts/copia.ts restaurar",
     "typecheck": "tsc -p apps/api && tsc -p apps/web",
     "lint": "eslint .",
     "test": "npm run test:api && npm run test:web",

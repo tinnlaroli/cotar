@@ -12,6 +12,8 @@ export const queryClient: QueryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
+      // Sin señal debe verse el aviso, no una espera sin fin.
+      networkMode: 'always',
       staleTime: 30_000,
       retry: (count, err) => err instanceof ApiError && err.transient && count < 2,
     },

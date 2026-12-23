@@ -63,6 +63,7 @@ export function LoginPage() {
         </button>
       </form>
       </div>
+      <p className="mt-6 text-sm text-muted">Al entrar aceptas que guardemos tus fotos como dice el <a href="/privacidad" className="font-semibold text-brand underline underline-offset-4">aviso de privacidad</a>.</p>
       {step === 'code' && (
         <div className="mt-4 flex flex-wrap justify-between gap-x-4">
           <button type="button" className="btn-text" disabled={send.isPending} onClick={() => send.mutate()}>Enviar otro código</button>

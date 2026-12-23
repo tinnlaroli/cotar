@@ -1,11 +1,11 @@
-import { photo as photoSchema, type PhotoType } from '@cotar/shared';
+import { originalResponse, photo as photoSchema, type PhotoType } from '@cotar/shared';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { PhotosSkeleton } from '../../components/skeletons.tsx';
 import { EmptyState, ErrorState, order, Photo } from '../../components/ui.tsx';
 import { api, messageOf } from '../../lib/api.ts';
-import { formatDateTime, TYPE_LABEL } from '../../lib/format.ts';
+import { formatDateTime, SOURCE_LABEL, TYPE_LABEL } from '../../lib/format.ts';
 import { morph } from '../../lib/motion.ts';
 import { photosQuery } from '../../lib/queries.ts';
 import { showToast } from '../../lib/toast.ts';
@@ -35,6 +35,13 @@ export function PhotoGrid({ stageId, type, projectId, expected }: {
   const feature = useMutation({
     mutationFn: () => api(photoSchema, 'PATCH', `/photos/${active!.id}`, { isFeatured: !active!.isFeatured }),
     onSuccess: () => refresh(),
+    onError: (err) => showToast(messageOf(err)),
+  });
+
+  const download = useMutation({
+    mutationFn: () => api(originalResponse, 'GET', `/photos/${active!.id}/original`),
+    // Llega como archivo adjunto: la página no cambia.
+    onSuccess: ({ url }) => window.location.assign(url),
     onError: (err) => showToast(messageOf(err)),
   });
 
@@ -84,7 +91,14 @@ export function PhotoGrid({ stageId, type, projectId, expected }: {
       )}
       {open && active && (
         <PhotoViewer photos={photos} index={index} total={Math.max(expected ?? 0, photos.length)}
-          onIndex={(i) => setActiveId(photos[i]!.id)} onClose={close} actions={(
+          onIndex={(i) => setActiveId(photos[i]!.id)} onClose={close} details={(
+            <>
+              <p>{formatDateTime(active.takenAt)} · {SOURCE_LABEL[active.takenAtSource]}{active.isPrivate && ' · Privada'}</p>
+              <p>✓ {active.isOriginal ? 'Respaldada' : 'Respaldada en tamaño reducido'} el {formatDateTime(active.uploadedAt)}{active.hasSecondCopy && ' · con segunda copia'}</p>
+              <button type="button" disabled={download.isPending} onClick={() => download.mutate()}
+                className="press min-h-11 font-semibold text-white underline underline-offset-4 focus-visible:outline-white">Descargar {active.isOriginal ? 'original' : 'foto'}</button>
+            </>
+          )} actions={(
             <>
               <button type="button" aria-pressed={active.isFeatured} disabled={feature.isPending} onClick={() => feature.mutate()}
                 className={`${action} ${active.isFeatured ? 'border-selected! bg-selected text-ink' : ''}`}>{active.isFeatured ? '★ Destacada' : 'Destacar'}</button>

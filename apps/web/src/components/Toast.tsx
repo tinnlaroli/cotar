@@ -18,7 +18,7 @@ function ToastCard({ toast }: { toast: ToastData }) {
   const [held, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (held || busy) return;
+    if (held || busy || toast.label) return;
     const timer = setTimeout(() => hideToast(toast.id), VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [toast.id, held, busy]);
@@ -37,7 +37,7 @@ function ToastCard({ toast }: { toast: ToastData }) {
       <p className="min-w-0 font-medium break-words">{toast.message}</p>
       {toast.undo && (
         <button type="button" disabled={busy} onClick={() => void undo()}
-          className="press min-h-11 shrink-0 rounded-xl px-3 font-semibold underline underline-offset-4 focus-visible:outline-white">Deshacer</button>
+          className="press min-h-11 shrink-0 rounded-xl px-3 font-semibold underline underline-offset-4 focus-visible:outline-white">{toast.label ?? 'Deshacer'}</button>
       )}
     </div>
   );

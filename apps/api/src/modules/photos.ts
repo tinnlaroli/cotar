@@ -3,11 +3,11 @@ import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
   confirmUploadBody, createUploadsBody, createUploadsResponse, idParams, listPhotosQuery, photo, photosResponse,
-  updatePhotoBody, type DuplicateInfo, type UploadTicket,
+  originalResponse, updatePhotoBody, type DuplicateInfo, type UploadTicket,
 } from '@cotar/shared';
 import type { Deps } from '../app.ts';
 import type { Tx } from '../db/pools.ts';
-import { patchRow, STORED_BYTES } from '../db/sql.ts';
+import { ACTIVE_STAGE, audit, patchRow, STORED_BYTES } from '../db/sql.ts';
 import { AppError, notFound } from '../errors.ts';
 import type { Cloudinary } from '../integrations/cloudinary.ts';
 
@@ -17,7 +17,7 @@ const FORMATS: Record<string, string[]> = {
   'image/heic': ['heic', 'heif'], 'image/heif': ['heic', 'heif'],
 };
 export const PHOTO_COLUMNS = `id, stage_id, type, caption, taken_at, taken_at_source, uploaded_at,
-  is_featured, is_private, is_original, width, height, cloudinary_public_id`;
+  is_featured, is_private, is_original, copied_at, width, height, cloudinary_public_id`;
 
 const cursorSchema = z.tuple([z.iso.datetime(), z.uuid()]);
 const encodeCursor = (takenAt: Date, id: string) =>
@@ -41,7 +41,7 @@ export async function requireActiveStage(tx: Tx, stageId: string): Promise<{ pro
 export const photoMapper = (cloudinary: Cloudinary) => (r: Record<string, any>) => photo.parse({
   id: r.id, stageId: r.stage_id, type: r.type, caption: r.caption,
   takenAt: r.taken_at.toISOString(), takenAtSource: r.taken_at_source, uploadedAt: r.uploaded_at.toISOString(),
-  isFeatured: r.is_featured, isPrivate: r.is_private, isOriginal: r.is_original,
+  isFeatured: r.is_featured, isPrivate: r.is_private, isOriginal: r.is_original, hasSecondCopy: !!r.copied_at,
   width: r.width, height: r.height,
   thumbUrl: cloudinary.deliveryUrl(r.cloudinary_public_id, 'thumb'),
   viewUrl: cloudinary.deliveryUrl(r.cloudinary_public_id, 'view'),
@@ -183,6 +183,19 @@ export function photoRoutes(app: FastifyInstance, { config, db, cloudinary, requ
       return { created: true, photo: toPhoto(rows[0]) };
     });
     return reply.code(result.created ? 201 : 200).send(result.photo);
+  });
+
+  app.get('/photos/:id/original', auth, async (req) => {
+    const { id } = idParams.parse(req.params);
+    const publicId = await db.withUser(req.userId, async (tx) => {
+      const row = (await tx.query(
+        `SELECT cloudinary_public_id FROM photos WHERE id = $1 AND deleted_at IS NULL AND ${ACTIVE_STAGE}`, [id])).rows[0];
+      if (!row) throw notFound();
+      await audit(tx, req.userId, 'photo.downloaded', id);
+      return row.cloudinary_public_id as string;
+    });
+    const expiresAt = new Date(Date.now() + 5 * 60_000);
+    return originalResponse.parse({ url: cloudinary.downloadUrl(publicId, expiresAt, true), expiresAt: expiresAt.toISOString() });
   });
 
   app.patch('/photos/:id', auth, async (req) => {

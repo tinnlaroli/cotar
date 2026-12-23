@@ -13,6 +13,10 @@ App web para archivar, organizar y comparar las fotos de una remodelación o con
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-2D6B4A)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%2B-2D6B4A)
 
+<br/>
+
+<img src="docs/img/pantallas.png" alt="Cuatro pantallas de Cotar: una obra, el enlace público con el comparador, una foto y el panel para compartir" width="100%" />
+
 </div>
 
 ## El problema
@@ -29,9 +33,13 @@ Las fotos de una obra terminan mezcladas en el carrete y en chats, sin fecha con
 | **Fechas honestas** | Distingue la fecha de la cámara, la del archivo y la editada a mano |
 | **Compras** | Materiales por etapa, con recibo, subtotales y total |
 | **Fotos repetidas** | Avisa antes de gastar espacio |
+| **Compartir** | Enlace de solo lectura que caduca, se cambia o se apaga; nunca muestra notas, compras ni ubicación |
+| **Descargar** | Originales en un ZIP ordenado por etapa, con recibos y listas para Excel |
+| **Segunda copia** | Guarda originales y datos fuera de la nube, y los restaura |
+| **Instalable** | Se agrega al teléfono como app y avisa cuando hay versión nueva |
 | **Papelera** | 30 días para recuperar fotos, compras, etapas u obras completas |
 
-**Estado:** los Sprints 1 y 2 están construidos y probados en local; el 3 está en desarrollo. Todavía no está publicada ni probada en teléfonos reales. El detalle está en el [plan](docs/05-plan.md).
+**Estado:** el MVP (Sprints 1 a 3) está construido y probado en local. Todavía no está publicada ni probada en teléfonos reales. El detalle está en el [plan](docs/05-plan.md).
 
 ## Arquitectura
 
@@ -84,6 +92,21 @@ La base de datos local se guarda en `.data/`. Para apagar todo, pulsa <kbd>Ctrl<
 | `npm run build` | Compila la web |
 | `npm start` | Sirve la web compilada desde la API |
 | `npm run migrate` | Aplica migraciones pendientes |
+| `npm run copia` · `npm run restaurar` | Segunda copia y su regreso |
+
+## Segunda copia
+
+```sh
+npm run copia
+```
+
+Guarda los originales y los datos en `Cotar-copia`, dentro de tu carpeta de usuario. Solo descarga lo nuevo, comprueba cada archivo y nunca borra. Para elegir otra carpeta, usa `COPIA_DIR` en `.env` o `npm run copia -- "D:/Respaldo"`; un disco externo es mejor opción. La carpeta contiene fotos y datos privados.
+
+Para recuperar todo en una base vacía y recién migrada:
+
+```sh
+npm run restaurar
+```
 
 ## Seguridad
 

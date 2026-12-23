@@ -13,11 +13,15 @@ import { formatMoney, plural, STATUS_LABEL } from '../../lib/format.ts';
 import { setDirection } from '../../lib/motion.ts';
 import { photosQuery, projectQuery, projectsQuery, purchasesQuery, stageQuery } from '../../lib/queries.ts';
 import { refresh, sendToTrash } from '../../lib/trash.ts';
+import { ShareSheet } from '../share/ShareSheet.tsx';
+import { DownloadSheet } from './DownloadSheet.tsx';
 
 export function ProjectPage() {
   const { id = '' } = useParams();
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const { data: project, error, refetch } = useQuery(projectQuery(id));
   // Lo que Home ya sabe se muestra al instante; solo las etapas esperan.
   const known = queryClient.getQueryData(projectsQuery.queryKey)?.items.find((p) => p.id === id);
@@ -31,7 +35,12 @@ export function ProjectPage() {
     <>
       <div className="flex items-center justify-between gap-3">
         <Go to="/" back className="btn-text -ml-2">← Tus proyectos</Go>
-        {project && <MenuButton label="Opciones del proyecto" onClick={() => setMenu(true)} />}
+        {project && (
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn btn-quiet min-h-11" onClick={() => setSharing(true)}>Compartir</button>
+            <MenuButton label="Opciones del proyecto" onClick={() => setMenu(true)} />
+          </div>
+        )}
       </div>
       {cover && <div className="vt-cover mt-2 aspect-[5/2] overflow-hidden rounded-2xl sm:aspect-[4/1]"><Photo src={cover} alt="" /></div>}
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -58,7 +67,9 @@ export function ProjectPage() {
         </ol>
       )}
       {!!project?.stages.length && <PurchasesLink project={project} />}
-      {project && <BottomSheet open={menu} onClose={() => setMenu(false)} title="Proyecto"><ProjectMenu project={project} onDone={() => setMenu(false)} /></BottomSheet>}
+      {project && <BottomSheet open={menu} onClose={() => setMenu(false)} title="Proyecto"><ProjectMenu project={project} onDone={() => setMenu(false)} onDownload={() => { setMenu(false); setDownloading(true); }} /></BottomSheet>}
+      {project && <BottomSheet open={sharing} onClose={() => setSharing(false)} title={`Compartir ${project.name}`}><ShareSheet projectId={id} /></BottomSheet>}
+      {project && <BottomSheet open={downloading} onClose={() => setDownloading(false)} title="Descargar obra"><DownloadSheet projectId={id} /></BottomSheet>}
       <BottomSheet open={adding} onClose={() => setAdding(false)} title="Agregar etapa">
         <NewStageForm projectId={id} onDone={() => setAdding(false)} />
       </BottomSheet>
@@ -81,7 +92,7 @@ function PurchasesLink({ project: { id, purchases } }: { project: Project }) {
   );
 }
 
-function ProjectMenu({ project, onDone }: { project: Project; onDone: () => void }) {
+function ProjectMenu({ project, onDone, onDownload }: { project: Project; onDone: () => void; onDownload: () => void }) {
   const navigate = useNavigate();
   const [name, setName] = useState(project.name);
   const [location, setLocation] = useState(project.location ?? '');
@@ -103,6 +114,7 @@ function ProjectMenu({ project, onDone }: { project: Project; onDone: () => void
       </label>
       <FormError error={save.error} />
       <button className="btn btn-primary" disabled={save.isPending || !name.trim()}>Guardar</button>
+      <button type="button" className="btn btn-quiet" onClick={onDownload}>Descargar obra (ZIP)</button>
       <button type="button" className="btn btn-quiet" onClick={() => void sendToTrash(`/projects/${project.id}`, `${project.name} está en la papelera.`, () => {
         setDirection('back');
         return navigate('/', { viewTransition: true });

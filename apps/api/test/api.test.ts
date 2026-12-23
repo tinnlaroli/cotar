@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
+import { crc32 } from 'node:zlib';
 import pg from 'pg';
 import { buildApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { createDb } from '../src/db/pools.ts';
 import { AppError } from '../src/errors.ts';
 import { createCloudinary, type Cloudinary, type CloudinaryResource } from '../src/integrations/cloudinary.ts';
+import { purge } from '../src/jobs/purge.ts';
+import { safePath } from '../src/app.ts';
 import { startTestDb } from './helpers.ts';
 
 const ORIGIN = 'http://localhost:5173';
@@ -22,6 +25,7 @@ let app: Awaited<ReturnType<typeof buildApp>>;
 const codes = new Map<string, string>();
 const stored = new Map<string, CloudinaryResource>();
 const destroyed: string[] = [];
+const originals = new Map<string, Buffer>();
 let outage = false;
 
 before(async () => {
@@ -36,7 +40,13 @@ before(async () => {
       if (outage) throw new AppError(503, 'STORAGE_UNAVAILABLE', 'caído');
       return stored.get(id) ?? null;
     },
-    async destroy(id) { destroyed.push(id); stored.delete(id); },
+    async destroy(id) { if (outage) throw new AppError(503, 'STORAGE_UNAVAILABLE', 'caído'); destroyed.push(id); stored.delete(id); },
+    async fetchOriginal(id) {
+      const data = originals.get(id);
+      if (!data) throw new AppError(503, 'STORAGE_UNAVAILABLE', 'caído');
+      return data;
+    },
+    async fetchView(id, size, webp) { return { type: webp ? 'image/webp' : 'image/jpeg', body: Buffer.from(`${size}:${id}`) }; },
   };
   app = await buildApp({ config, db, cloudinary, mailer: { async sendCode(to, code) { codes.set(to, code); } } });
 });
@@ -45,7 +55,7 @@ after(async () => {
 });
 beforeEach(() => { outage = false; });
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 let ip = 0;
 async function call(method: Method, path: string, body?: unknown, cookie?: string, headers: Record<string, string> = {}) {
   const res = await app.inject({
@@ -190,6 +200,13 @@ test('todas las rutas con sesión responden 401 sin cookie y 404 a otra cuenta',
     ['PATCH', `/projects/${ana.projectId}`, { name: 'x' }],
     ['PATCH', `/stages/${stage}`, { status: 'DONE' }],
     ['PATCH', `/photos/${photo.id}`, { caption: 'x' }],
+    ['GET', `/photos/${photo.id}/original`],
+    ['GET', `/projects/${ana.projectId}/share`],
+    ['PUT', `/projects/${ana.projectId}/share`, { enabled: true }],
+    ['POST', `/projects/${ana.projectId}/share/rotate`],
+    ['GET', `/projects/${ana.projectId}/export/summary`],
+    ['GET', `/projects/${ana.projectId}/export`],
+    ['GET', `/stages/${stage}/export`],
     ['GET', `/stages/${stage}/pairs`],
     ['POST', `/stages/${stage}/pairs`, { beforePhotoId: photo.id, afterPhotoId: second.id }],
     ['DELETE', `/pairs/${pair.body.id}`],
@@ -205,7 +222,7 @@ test('todas las rutas con sesión responden 401 sin cookie y 404 a otra cuenta',
   }
   const own: [Method, string, unknown?][] = [
     ['GET', '/me'], ['PATCH', '/me', { name: 'x' }], ['GET', '/projects'], ['POST', '/projects', { name: 'x' }],
-    ['POST', '/auth/logout-all'], ['GET', '/trash'],
+    ['POST', '/auth/logout-all'], ['GET', '/trash'], ['DELETE', '/me', { email: 'x@example.test' }],
   ];
   for (const [method, path, body] of [...byId, ...own]) {
     assert.equal((await call(method, path, body)).status, 401, `${method} ${path} sin sesión`);
@@ -464,6 +481,213 @@ test('la foto de una compra se verifica, no entra a la galería y cuenta en el e
   // Una foto de la obra ya confirmada no se puede adjuntar como recibo.
   const { ticket: used } = await upload(ws, stage, 'foto-normal');
   assert.equal((await attach(used.uploadId)).status, 404);
+});
+
+// ── Compartir ──
+const share = (ws: { cookie: string; projectId: string }, body: unknown) => call('PUT', `/projects/${ws.projectId}/share`, body, ws.cookie);
+
+test('el enlace público muestra solo lo permitido y muere al apagarlo, cambiarlo o caducar', async () => {
+  const ana = await workspace();
+  const stage = ana.stages[0]!.id;
+  await call('PATCH', `/projects/${ana.projectId}`, { location: 'CALLE SECRETA', description: 'Azotea' }, ana.cookie);
+  await call('PATCH', `/stages/${stage}`, { notes: 'NOTA SECRETA' }, ana.cookie);
+  await call('POST', `/stages/${stage}/purchases`, { name: 'COMPRA SECRETA', purchasedOn: '2026-12-01' }, ana.cookie);
+  const { photo } = await upload(ana, stage, 'publica');
+  const { photo: after } = await upload(ana, stage, 'publica-2', {}, { type: 'AFTER' });
+  const { photo: hidden } = await upload(ana, stage, 'privada', {}, { isPrivate: true, caption: 'FOTO SECRETA' });
+  await call('POST', `/stages/${stage}/pairs`, { beforePhotoId: photo.id, afterPhotoId: after.id }, ana.cookie);
+
+  const off = await call('GET', `/projects/${ana.projectId}/share`, undefined, ana.cookie);
+  assert.deepEqual([off.body.enabled, off.body.publicPhotos, off.body.privatePhotos], [false, 2, 1]);
+  const open = (url: string) => call('GET', `/public/share/${url.split('/s/')[1]}`);
+  assert.equal((await open(off.body.url)).status, 404, 'apagado por defecto');
+
+  const { body: on } = await share(ana, { enabled: true });
+  const seen = await open(on.url);
+  assert.equal(seen.status, 200);
+  assert.equal(seen.headers['cache-control'], 'no-store');
+  assert.equal(seen.headers['x-robots-tag'], 'noindex, nofollow');
+  assert.deepEqual(Object.keys(seen.body).sort(), ['description', 'name', 'stages']);
+  assert.equal(seen.body.stages[0].photos.length, 2);
+  assert.equal(seen.body.stages[0].pairs.length, 1);
+  const text = JSON.stringify(seen.body);
+  for (const secret of ['SECRETA', ana.projectId, stage, photo.id, hidden.id, 'cloudinary', 'cotar-dev', ana.email]) {
+    assert.ok(!text.includes(secret), `la vista pública contiene ${secret}`);
+  }
+
+  const image = (url: string, ref: string, size = 'thumb') => app.inject({
+    url: `/api/public/share/${url.split('/s/')[1]}/photos/${ref}/${size}`, headers: { accept: 'image/webp' },
+  });
+  const ref = seen.body.stages[0].photos.find((p: { type: string }) => p.type === 'BEFORE').ref;
+  const ok = await image(on.url, ref);
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.headers['content-type'], 'image/webp');
+  assert.equal(ok.headers['cache-control'], 'private, max-age=300');
+  const hiddenRef = (await admin.query('SELECT public_ref FROM photos WHERE id = $1', [hidden.id])).rows[0].public_ref;
+  assert.equal((await image(on.url, hiddenRef)).statusCode, 404, 'foto privada');
+  assert.equal((await image(on.url, ref, 'original')).statusCode, 404, 'tamaño fuera de la lista');
+  await call('PATCH', `/photos/${photo.id}`, { isPrivate: true }, ana.cookie);
+  assert.equal((await image(on.url, ref)).statusCode, 404, 'al volverla privada se corta de inmediato');
+  await call('PATCH', `/photos/${photo.id}`, { isPrivate: false }, ana.cookie);
+
+  const { body: rotated } = await call('POST', `/projects/${ana.projectId}/share/rotate`, {}, ana.cookie);
+  assert.notEqual(rotated.url, on.url);
+  assert.equal((await open(on.url)).status, 404, 'enlace anterior');
+  assert.equal((await image(on.url, ref)).statusCode, 404, 'imágenes del enlace anterior');
+  assert.equal((await open(rotated.url)).status, 200);
+
+  assert.equal((await share(ana, { enabled: true, expiresAt: '2020-01-01T00:00:00Z' })).status, 400);
+  await share(ana, { enabled: true, expiresAt: new Date(Date.now() + 60_000).toISOString() });
+  await admin.query("UPDATE projects SET share_expires_at = now() - interval '1 second' WHERE id = $1", [ana.projectId]);
+  assert.equal((await open(rotated.url)).status, 404, 'caducado');
+  assert.equal((await call('GET', `/projects/${ana.projectId}/share`, undefined, ana.cookie)).body.enabled, false);
+  assert.equal((await share(ana, { enabled: true })).body.expiresAt, null, 'reactivar no hereda una caducidad vencida');
+  await share(ana, { enabled: false });
+  assert.equal((await open(rotated.url)).status, 404, 'apagado');
+
+  const [missing, malformed] = [await open(`/s/${randomUUID()}`), await open('/s/no-es-uuid')];
+  assert.deepEqual([missing.status, missing.body.error.message], [malformed.status, malformed.body.error.message]);
+  assert.equal(malformed.status, 404);
+});
+
+test('el token del enlace no queda en los registros', () => {
+  assert.equal(safePath('/api/public/share/abc/photos/def/thumb?x=1'), '/api/public/share/[redacted]/photos/def/thumb');
+  assert.equal(safePath('/s/abc'), '/s/[redacted]');
+  assert.equal(safePath('/api/projects/1?x=2'), '/api/projects/1');
+});
+
+// ── Descargas ──
+/** Lector mínimo e independiente del escritor: recorre el directorio central. */
+function unzip(data: Buffer) {
+  const end = data.length - 22;
+  assert.equal(data.readUInt32LE(end), 0x06054b50);
+  const files = new Map<string, Buffer>();
+  let at = data.readUInt32LE(end + 16);
+  for (let i = 0; i < data.readUInt16LE(end + 10); i++) {
+    assert.equal(data.readUInt32LE(at), 0x02014b50);
+    const [size, name, extra, local] = [data.readUInt32LE(at + 24), data.readUInt16LE(at + 28), data.readUInt16LE(at + 30), data.readUInt32LE(at + 42)];
+    const path = data.toString('utf8', at + 46, at + 46 + name);
+    assert.equal(data.readUInt32LE(local), 0x04034b50);
+    const start = local + 30 + data.readUInt16LE(local + 26) + data.readUInt16LE(local + 28);
+    const body = data.subarray(start, start + size);
+    assert.equal(crc32(body), data.readUInt32LE(at + 16));
+    files.set(path, body);
+    at += 46 + name + extra;
+  }
+  return files;
+}
+const jpeg = (content: string) => Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.from(content.padEnd(98, '.'))]);
+async function uploadReal(ws: { cookie: string }, stageId: string, data: Buffer, info = {}) {
+  const res = await upload(ws, stageId, 'x', { sha256: createHash('sha256').update(data).digest('hex') }, info);
+  originals.set(res.ticket.fields.public_id, data);
+  return { ...res, publicId: res.ticket.fields.public_id as string };
+}
+const download = (path: string, cookie: string, headers = {}) => app.inject({ url: `/api${path}`, headers: { cookie, ...headers } });
+
+test('el ZIP trae los originales por etapa, hora local, listas seguras y dice qué falta', async () => {
+  const ana = await workspace();
+  const [techo, pintura] = [ana.stages[0]!.id, ana.stages[1]!.id];
+  await call('PATCH', `/projects/${ana.projectId}`, { name: '../Casa: "Ñandú"' }, ana.cookie);
+  const empty = await download(`/projects/${ana.projectId}/export`, ana.cookie);
+  assert.equal(empty.statusCode, 409);
+  const first = jpeg('uno');
+  await uploadReal(ana, techo, first, { caption: '=HYPERLINK("http://malo")', takenAt: '2026-12-01T03:30:00.000Z', isPrivate: true });
+  const lost = await uploadReal(ana, techo, jpeg('dos'), { type: 'AFTER', caption: 'perdida' });
+  const trashed = await uploadReal(ana, techo, jpeg('tres'));
+  await uploadReal(ana, pintura, jpeg('cuatro'));
+  await call('DELETE', `/photos/${trashed.photo.id}`, {}, ana.cookie);
+  await call('POST', `/stages/${techo}/purchases`, { name: 'Cemento', totalCents: 12_345, purchasedOn: '2026-12-01' }, ana.cookie);
+  originals.set(lost.publicId, jpeg('otro contenido')); // Mismo tamaño, distinto archivo.
+
+  const summary = await call('GET', `/projects/${ana.projectId}/export/summary`, undefined, ana.cookie);
+  assert.deepEqual([summary.body.photos, summary.body.bytes, summary.body.exportsLeft], [3, 300, 10]);
+  assert.equal((await download(`/projects/${ana.projectId}/export`, ana.cookie, { 'sec-fetch-site': 'cross-site' })).statusCode, 403);
+  assert.equal((await download(`/projects/${ana.projectId}/export?tz=Marte/Base`, ana.cookie)).statusCode, 400);
+
+  const res = await download(`/projects/${ana.projectId}/export?tz=America/Mexico_City`, ana.cookie);
+  assert.equal(res.statusCode, 200);
+  assert.match(String(res.headers['content-disposition']), /filename\*=UTF-8''Casa%20%20?%C3%91and%C3%BA\.zip|filename\*=UTF-8''Casa%20%C3%91and%C3%BA\.zip/);
+  const files = unzip(res.rawPayload);
+  assert.deepEqual([...files.keys()], [
+    'Casa Ñandú/01 Techo/Antes/2026-11-30_2130_001.jpg', 'Casa Ñandú/02 Pintura/Antes/2026-12-01_0400_001.jpg',
+    'Casa Ñandú/fotos.csv', 'Casa Ñandú/compras.csv', 'Casa Ñandú/faltantes.txt',
+  ]);
+  assert.ok(files.get('Casa Ñandú/01 Techo/Antes/2026-11-30_2130_001.jpg')!.equals(first));
+  const csv = files.get('Casa Ñandú/fotos.csv')!.toString();
+  assert.ok(csv.startsWith('\ufeff') && csv.includes(`"'=HYPERLINK(""http://malo"")"`) && csv.includes('NO SE PUDO LEER'));
+  assert.match(files.get('Casa Ñandú/compras.csv')!.toString(), /"Cemento".*"123\.45"/);
+  assert.match(files.get('Casa Ñandú/faltantes.txt')!.toString(), /INCOMPLETA[\s\S]*perdida/);
+
+  const one = unzip((await download(`/stages/${pintura}/export`, ana.cookie)).rawPayload);
+  assert.deepEqual([...one.keys()], ['Casa Ñandú/02 Pintura/Antes/2026-12-01_0400_001.jpg', 'Casa Ñandú/fotos.csv']);
+  await admin.query(`INSERT INTO audit_log (user_id, action) SELECT owner_id, 'stage.exported' FROM projects, generate_series(1, 8) WHERE id = $1`, [ana.projectId]);
+  assert.equal((await download(`/stages/${pintura}/export`, ana.cookie)).statusCode, 429);
+});
+
+test('el original se descarga con una dirección firmada que caduca en 5 minutos', async () => {
+  const ana = await workspace();
+  const { photo } = await upload(ana, ana.stages[0]!.id, 'original');
+  const { body } = await call('GET', `/photos/${photo.id}/original`, undefined, ana.cookie);
+  const expires = Number(new URL(body.url).searchParams.get('expires_at')) * 1000;
+  assert.ok(expires > Date.now() + 290_000 && expires <= Date.now() + 300_000);
+  assert.ok(new URL(body.url).searchParams.get('signature'));
+  assert.ok(!body.url.includes(baseEnv.CLOUDINARY_API_SECRET));
+});
+
+// ── Purga y cuenta ──
+const quiet = { info() {}, error() {} };
+const age = (table: string, column: string, id: string, days: number) =>
+  admin.query(`UPDATE ${table} SET ${column} = now() - make_interval(days => $2) WHERE id = $1`, [id, days]);
+const exists = async (table: string, id: string) => !!(await admin.query(`SELECT 1 FROM ${table} WHERE id = $1`, [id])).rowCount;
+
+test('la purga borra solo lo vencido, primero en Cloudinary, y se repite si falla', async () => {
+  const cloudinary = { async destroy(id: string) { if (outage) throw new Error('caído'); destroyed.push(id); } };
+  const ana = await workspace();
+  const [techo, pintura] = [ana.stages[0]!.id, ana.stages[1]!.id];
+  const old = await uploadReal(ana, techo, jpeg('vieja'));
+  const recent = await uploadReal(ana, techo, jpeg('reciente'));
+  const alive = await uploadReal(ana, techo, jpeg('viva'));
+  const inside = await uploadReal(ana, pintura, jpeg('dentro'));
+  await age('photos', 'deleted_at', old.photo.id, 31);
+  await age('photos', 'deleted_at', recent.photo.id, 29);
+  await age('stages', 'deleted_at', pintura, 31);
+  const pending = await call('POST', `/stages/${techo}/uploads`, { files: [file('huerfana')] }, ana.cookie);
+  await age('upload_intents', 'expires_at', pending.body.uploads[0].uploadId, 2);
+
+  outage = true;
+  assert.ok((await purge({ db, cloudinary, log: quiet })).failed >= 3);
+  assert.ok(await exists('photos', old.photo.id), 'sin confirmar el borrado en Cloudinary, la fila se queda');
+  outage = false;
+  await purge({ db, cloudinary, log: quiet });
+  for (const id of [old.publicId, inside.publicId, pending.body.uploads[0].fields.public_id]) assert.ok(destroyed.includes(id));
+  for (const id of [recent.publicId, alive.publicId]) assert.ok(!destroyed.includes(id));
+  assert.deepEqual([await exists('photos', old.photo.id), await exists('stages', pintura)], [false, false]);
+  assert.deepEqual([await exists('photos', recent.photo.id), await exists('photos', alive.photo.id), await exists('stages', techo)], [true, true, true]);
+});
+
+test('eliminar la cuenta la cierra, corta el enlace, se puede cancelar y se borra a los 30 días', async () => {
+  const cloudinary = { async destroy(id: string) { destroyed.push(id); } };
+  const ana = await workspace();
+  const { publicId } = await uploadReal(ana, ana.stages[0]!.id, jpeg('cuenta'));
+  const { body: link } = await share(ana, { enabled: true });
+  assert.equal((await call('DELETE', '/me', { email: 'otro@example.test' }, ana.cookie)).status, 400);
+  assert.equal((await call('DELETE', '/me', { email: ana.email }, ana.cookie)).status, 204);
+  assert.equal((await call('GET', '/me', undefined, ana.cookie)).status, 401);
+  assert.equal((await call('GET', `/public/share/${link.url.split('/s/')[1]}`)).status, 404);
+
+  const back = await login(ana.email);
+  const userId = (await call('GET', '/me', undefined, back.cookie)).body.user.id;
+  assert.equal((await admin.query('SELECT delete_requested_at FROM users WHERE id = $1', [userId])).rows[0].delete_requested_at, null);
+  assert.equal((await call('POST', `/projects/${ana.projectId}/restore`, {}, back.cookie)).status, 204);
+
+  await call('DELETE', '/me', { email: ana.email }, back.cookie);
+  await purge({ db, cloudinary, log: quiet });
+  assert.ok(await exists('users', userId), 'antes de 30 días no se borra nada');
+  await age('users', 'delete_requested_at', userId, 31);
+  await age('projects', 'deleted_at', ana.projectId, 31);
+  await purge({ db, cloudinary, log: quiet });
+  assert.deepEqual([await exists('users', userId), await exists('projects', ana.projectId)], [false, false]);
+  assert.ok(destroyed.includes(publicId));
 });
 
 // ── Configuración ──

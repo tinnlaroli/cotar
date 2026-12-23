@@ -19,13 +19,14 @@ Diseñar y construir el MVP de **Cotar**, PWA mobile-first para gestión visual,
 - Los cuatro entregables y `04-seguridad.md` están escritos.
 - Sprint 1 construido y probado en local contra PostgreSQL 18 y la cuenta real de Cloudinary. Falta publicarlo y probarlo en teléfonos.
 - Sprint 2 construido y probado en local: comparador, visor, edición, papelera, avance, notas y compras. Lo que falta está en `05-plan.md`.
-- El CI está escrito, pero no ha corrido: el repositorio es solo local.
+- Sprint 3 construido y probado en local: compartir, ZIP, segunda copia, purga, cuenta y PWA.
+- Código en el repositorio privado `tinnlaroli/cotar`; el CI corre en cada envío.
 
 ## Confirmado por la persona
 
 - Agregar al MVP la descarga en ZIP y la detección de repetidas (22 dic 2026).
 - Sprint 2 con visor deslizable y un catálogo de compras de materiales por etapa (22 dic 2026).
-- Quiere hosting gratuito. Propuesta sin confirmar: Render, Neon, Resend y Cloudflare R2 para la segunda copia.
+- Quiere hosting gratuito. Propuesta sin confirmar: Render, Neon y Resend. La segunda copia va a una carpeta de su computadora; R2 queda como opción si quiere automatizarla.
 - Ya abrió su cuenta de Cloudinary.
 
 ## Decisiones propuestas por Claude
@@ -47,4 +48,4 @@ Aprobadas por la persona al iniciar el Sprint 1 (22 dic 2026), junto con dos cor
 ## Pendiente
 
 - **De la persona:** abrir cuentas de Render, Neon y Resend para publicar; revisar qué pide Infonavit; validar el aviso de privacidad con una persona abogada.
-- **Siguiente paso:** publicar y cerrar las puertas de salida de los Sprints 1 y 2 en `05-plan.md`.
+- **Siguiente paso:** publicar, probar en teléfonos reales y cerrar las puertas de salida pendientes en `05-plan.md`.

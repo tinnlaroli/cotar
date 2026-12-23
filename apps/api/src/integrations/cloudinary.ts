@@ -12,7 +12,9 @@ const resourceSchema = z.object({
 });
 export type CloudinaryResource = z.infer<typeof resourceSchema>;
 
-export function createCloudinary(config: Config) {
+type Credentials = Pick<Config, 'CLOUDINARY_CLOUD_NAME' | 'CLOUDINARY_API_KEY' | 'CLOUDINARY_API_SECRET'>;
+
+export function createCloudinary(config: Credentials) {
   const { CLOUDINARY_CLOUD_NAME: cloud, CLOUDINARY_API_KEY: key, CLOUDINARY_API_SECRET: secret } = config;
   const api = `https://api.cloudinary.com/v1_1/${cloud}`;
   const unavailable = () =>
@@ -26,13 +28,24 @@ export function createCloudinary(config: Config) {
     const all = { ...params, timestamp: String(Math.floor(Date.now() / 1000)) };
     return { ...all, api_key: key, signature: sign(all) };
   };
-  const request = async (url: string, init: RequestInit) => {
+  const request = async (url: string, init: RequestInit, timeout = 15_000) => {
     try {
-      return await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(15_000) });
+      return await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(timeout) });
     } catch {
       throw unavailable();
     }
   };
+
+  const deliveryUrl = (publicId: string, size: keyof typeof SIZES) => {
+    const path = `${SIZES[size]}/${publicId}`;
+    const signature = createHash('sha1').update(path + secret).digest('base64url').slice(0, 8);
+    return `https://res.cloudinary.com/${cloud}/image/authenticated/s--${signature}--/${SIZES[size]}/v1/${publicId}`;
+  };
+  const downloadUrl = (publicId: string, expiresAt: Date, attachment: boolean) =>
+    `${api}/image/download?${new URLSearchParams(signed({
+      public_id: publicId, type: 'authenticated', expires_at: String(Math.floor(expiresAt.getTime() / 1000)),
+      ...(attachment ? { attachment: 'true' } : {}),
+    }))}`;
 
   return {
     /** El cliente no elige nada de esto: cambiar un campo invalida la firma. */
@@ -69,10 +82,39 @@ export function createCloudinary(config: Config) {
     },
 
     /** La firma cubre la transformación: quitarla para llegar al original (con GPS) no funciona. */
-    deliveryUrl(publicId: string, size: keyof typeof SIZES): string {
-      const path = `${SIZES[size]}/${publicId}`;
-      const signature = createHash('sha1').update(path + secret).digest('base64url').slice(0, 8);
-      return `https://res.cloudinary.com/${cloud}/image/authenticated/s--${signature}--/${SIZES[size]}/v1/${publicId}`;
+    deliveryUrl,
+    /** Original, con GPS si lo traía. Solo para el dueño, y caduca. */
+    downloadUrl,
+
+    /** Original completo en memoria. Reintenta: una falla pasajera no debe dejar un hueco en un respaldo. */
+    async fetchOriginal(publicId: string): Promise<Buffer> {
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const res = await request(downloadUrl(publicId, new Date(Date.now() + 300_000), false), {}, 60_000);
+          if (!res.ok || !res.headers.get('content-type')?.startsWith('image/')) throw unavailable();
+          return Buffer.from(await res.arrayBuffer());
+        } catch (err) {
+          if (attempt === 3) throw err;
+          await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+        }
+      }
+    },
+
+    /** Vista reducida para el enlace público. La URL se arma aquí; nunca viene de la petición. */
+    async fetchView(publicId: string, size: keyof typeof SIZES, webp: boolean): Promise<{ type: string; body: Buffer }> {
+      const res = await request(deliveryUrl(publicId, size), { headers: { Accept: webp ? 'image/webp,image/*' : 'image/jpeg,image/png' } });
+      const type = res.headers.get('content-type') ?? '';
+      if (!res.ok || !/^image\/(jpeg|png|webp|avif)$/.test(type)) throw unavailable();
+      return { type, body: Buffer.from(await res.arrayBuffer()) };
+    },
+
+    /** Solo para restaurar la segunda copia: vuelve a subir un original con su mismo identificador. */
+    async upload(publicId: string, data: Buffer): Promise<void> {
+      const form = new FormData();
+      for (const [k, v] of Object.entries(signed({ public_id: publicId, type: 'authenticated', overwrite: 'false' }))) form.set(k, v);
+      form.set('file', new Blob([new Uint8Array(data)]));
+      const res = await request(`${api}/image/upload`, { method: 'POST', body: form }, 60_000);
+      if (!res.ok) throw unavailable();
     },
   };
 }

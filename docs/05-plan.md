@@ -16,7 +16,7 @@ Cada sprint termina con algo usable en un teléfono real y solo se cierra si cum
 **Estado (22 dic 2026):** construido en local. Lo marcado se comprobó; lo demás requiere publicar o teléfonos reales.
 
 **Puerta de salida**
-- [ ] `security_test.sql` corre en CI. *(Pasa en local en PostgreSQL 18; el CI no ha corrido.)*
+- [x] `security_test.sql` corre en CI.
 - [x] Una segunda cuenta recibe `404` en todos los endpoints con ids de la primera.
 - [ ] 30 fotos desde un iPhone y un Android, incluida una HEIC y una de WhatsApp: fechas correctas o marcadas para revisar.
 - [ ] Cortar la señal a media subida no duplica ni pierde fotos, y nunca muestra ✓ antes de tiempo. *(Pasa en pruebas simuladas; falta en teléfono.)*
@@ -53,13 +53,15 @@ Cada sprint termina con algo usable en un teléfono real y solo se cierra si cum
 - Segunda copia de los originales y restauración ensayada.
 - Aviso de privacidad y eliminación de cuenta.
 
+**Estado (23 dic 2026):** construido en local. Faltan las alertas, que dependen del hosting, y los datos de la persona responsable en el aviso de privacidad.
+
 **Puerta de salida**
-- [ ] Tras revocar, la página responde `404` de inmediato, y las imágenes también, salvo caché local de hasta 5 minutos.
-- [ ] La respuesta pública no contiene ids, ubicación, notas ni fotos privadas.
-- [ ] El ZIP de una obra real abre en Windows y iPhone, y su número de fotos coincide con la app.
-- [ ] Una segunda cuenta recibe `404` al pedir el ZIP de otra.
+- [x] Tras revocar, la página responde `404` de inmediato, y las imágenes también, salvo caché local de hasta 5 minutos.
+- [x] La respuesta pública no contiene ids, ubicación, notas ni fotos privadas.
+- [ ] El ZIP de una obra real abre en Windows y iPhone, y su número de fotos coincide con la app. *(En Windows sí, con datos de prueba y con más de 4 GB; falta iPhone y una obra real.)*
+- [x] Una segunda cuenta recibe `404` al pedir el ZIP de otra.
 - [ ] ZAP en staging sin hallazgos altos o medios sin resolver.
-- [ ] Restauración de la base y de un original, hecha y documentada.
+- [x] Restauración de la base y de un original, hecha y documentada.
 - [ ] Lista de `04-seguridad.md` verificada contra la implementación.
 - [ ] Una obra real completa usada de principio a fin.
 

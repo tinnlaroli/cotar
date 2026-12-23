@@ -1,6 +1,6 @@
 # Seguridad
 
-**Objetivo de referencia:** OWASP ASVS nivel 2, con prácticas de NIST SSDF (SP 800-218). Este documento define los controles; **el cumplimiento se demuestra cuando el código exista y pasen sus verificaciones**. Hoy solo está implementado y probado lo de la base de datos.
+**Objetivo de referencia:** OWASP ASVS nivel 2, con prácticas de NIST SSDF (SP 800-218). Este documento define los controles; **el cumplimiento se demuestra cuando el código exista y pasen sus verificaciones**. Lo que falta verificar está en las puertas de salida de `05-plan.md`; las alertas y la prueba con ZAP requieren publicar.
 
 ## Qué protegemos
 
@@ -61,7 +61,7 @@
 | `POST /auth/code` | 3 cada 15 min por correo; 10 por hora por IP |
 | `POST /auth/verify` | 10 cada 15 min por IP |
 | `POST /stages/:id/uploads` | 300 fotos por hora por cuenta |
-| `GET …/export` | 1 a la vez y 5 por día por cuenta |
+| `GET …/export` | 1 a la vez y 10 por día por cuenta (una obra grande se baja por etapas) |
 | `/public/share/*` | 120 por minuto por IP; imágenes, 600 |
 | Resto | 300 por minuto por sesión |
 
@@ -99,8 +99,8 @@ Permissions-Policy: camera=(self), geolocation=(), microphone=()
 
 ### Copias de seguridad
 - Postgres con recuperación a un punto en el tiempo y **una restauración ensayada** antes de sugerir a nadie que borre fotos.
-- Cloudinary es hoy la única copia del original tras borrar el teléfono. Activar su función de backup, si el plan la incluye, o copiar los originales a otro almacenamiento. **Es condición para salir del Sprint 3.**
-- El backup de Cloudinary está activo y **conserva las fotos borradas**. La purga del Sprint 3 debe borrar también esas versiones, o el aviso de privacidad debe decirlo.
+- La segunda copia vive fuera de Cloudinary (`npm run copia`) y su restauración se ensayó el 23 dic 2026: base vacía y un original borrado de Cloudinary, recuperado idéntico.
+- El backup de Cloudinary está activo y **conserva las fotos borradas**. La purga no borra esas versiones; el aviso de privacidad lo dice.
 - Una copia de seguridad conserva fotos ya purgadas: su retención se declara en el aviso de privacidad.
 
 ## Seguridad en el ciclo de desarrollo (SSDLC)

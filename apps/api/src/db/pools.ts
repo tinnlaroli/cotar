@@ -43,7 +43,7 @@ export function createDb(config: Pick<Config, 'DATABASE_URL_APP' | 'DATABASE_URL
       }),
     /** Solo login, sesiones y purga. */
     withSystem: <T>(fn: (tx: Tx) => Promise<T>) => transaction(system, fn),
-    /** Solo /api/public/* (Sprint 3). */
+    /** Solo /api/public/*: su rol no puede leer ninguna tabla. */
     publicPool: pub,
     close: () => Promise.all([app.end(), pub.end(), system.end()]),
   };
