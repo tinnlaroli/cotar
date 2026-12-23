@@ -20,6 +20,7 @@ Diseñar y construir el MVP de **Cotar**, PWA mobile-first para gestión visual,
 - Sprint 1 construido y probado en local contra PostgreSQL 18 y la cuenta real de Cloudinary. Falta publicarlo y probarlo en teléfonos.
 - Sprint 2 construido y probado en local: comparador, visor, edición, papelera, avance, notas y compras. Lo que falta está en `05-plan.md`.
 - Sprint 3 construido y probado en local: compartir, ZIP, segunda copia, purga, cuenta y PWA.
+- Publicación preparada y ensayada en local (`render.yaml`, `06-publicar.md`). Falta que la persona abra Neon, Resend y Render.
 - Código en el repositorio privado `tinnlaroli/cotar`; el CI corre en cada envío.
 
 ## Confirmado por la persona

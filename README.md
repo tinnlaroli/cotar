@@ -93,6 +93,8 @@ La base de datos local se guarda en `.data/`. Para apagar todo, pulsa <kbd>Ctrl<
 | `npm start` | Sirve la web compilada desde la API |
 | `npm run migrate` | Aplica migraciones pendientes |
 | `npm run copia` · `npm run restaurar` | Segunda copia y su regreso |
+| `npm run produccion` | Migra la base publicada y crea sus accesos |
+| `npm run revisar -- <dirección>` | Comprueba la app publicada |
 
 ## Segunda copia
 
@@ -124,6 +126,7 @@ El modelo de amenazas y los controles, junto con lo que falta verificar, están 
 - [Pantallas y componentes](docs/03-pantallas.md)
 - [Seguridad](docs/04-seguridad.md)
 - [Plan de ejecución](docs/05-plan.md)
+- [Publicar gratis en Render, Neon y Resend](docs/06-publicar.md)
 
 ## Licencia
 

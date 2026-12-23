@@ -106,7 +106,8 @@ export async function buildApp(services: Services) {
         throw new AppError(415, 'JSON_REQUIRED', 'La petición debe ser JSON.');
       }
     });
-    api.get('/health', async () => ({ ok: true }));
+    // Devuelve a quien pregunta su propia dirección: así `npm run revisar` valida TRUST_PROXY_HOPS.
+    api.get('/health', async (req) => ({ ok: true, ip: req.ip, forwarded: req.headers['x-forwarded-for'] ?? null }));
     const deps: Deps = { ...services, requireSession: createSessionGuard(services as Deps) };
     authRoutes(api, deps);
     projectRoutes(api, deps);

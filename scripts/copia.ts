@@ -6,13 +6,15 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { createCloudinary } from '../apps/api/src/integrations/cloudinary.ts';
+import { directUrl } from '../apps/api/src/db/roles.ts';
 import { copyAll, restoreAll } from '../apps/api/src/jobs/copy.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+// Las variables que ya vienen definidas (copia:produccion) no se pisan.
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
 const args = process.argv.slice(2);
 const restoring = args[0] === 'restaurar';
-const dir = resolve(args[restoring ? 1 : 0] ?? process.env.COPIA_DIR ?? join(homedir(), 'Cotar-copia'));
+const dir = resolve(args[restoring ? 1 : 0] ?? process.env.COPIA_DIR ?? join(homedir(), process.env.DATABASE_URL_ADMIN ? 'Cotar-copia-produccion' : 'Cotar-copia'));
 
 async function connect() {
   const open = async (connectionString: string) => {
@@ -20,7 +22,7 @@ async function connect() {
     await client.connect();
     return client;
   };
-  if (process.env.DATABASE_URL_ADMIN) return { db: await open(process.env.DATABASE_URL_ADMIN), stop: async () => {} };
+  if (process.env.DATABASE_URL_ADMIN) return { db: await open(directUrl(process.env.DATABASE_URL_ADMIN)), stop: async () => {} };
   const { dbPassword: password } = JSON.parse(readFileSync(join(root, '.data/dev-secrets.json'), 'utf8')) as { dbPassword: string };
   const running = await open(`postgres://postgres:${password}@127.0.0.1:54329/cotar`).catch(() => null);
   if (running) return { db: running, stop: async () => {} };

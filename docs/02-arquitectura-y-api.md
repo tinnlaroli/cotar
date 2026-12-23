@@ -366,7 +366,7 @@ La base rechaza purgar antes de 30 días aunque la tarea tenga un error. Corre u
 - Comprueba tamaño y SHA-256 antes de marcar `photos.copied_at`. Si el archivo desaparece de la carpeta, deja de contar como copiado en la siguiente corrida.
 - Nunca borra de la carpeta: si la base se dañara, sería la única copia. Por eso puede conservar fotos ya purgadas.
 - `npm run restaurar` exige una base migrada y vacía. Vuelve a subir a Cloudinary solo lo que falte, con el mismo identificador.
-- En producción se ejecuta desde una computadora con `DATABASE_URL_ADMIN` y las claves de Cloudinary de ese entorno. Hay que correrlo a mano o programarlo; el servidor gratuito no tiene disco propio.
+- Para lo publicado, `npm run copia:produccion` usa `.env.produccion` y una carpeta aparte. Hay que correrlo a mano o programarlo; el servidor gratuito no tiene disco propio.
 
 ## PWA
 

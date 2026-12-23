@@ -1,0 +1,31 @@
+# Publicación en Render. Guía paso a paso: docs/06-publicar.md
+services:
+  - type: web
+    name: cotar
+    runtime: node
+    plan: free
+    region: ohio # Debe coincidir con la región de Neon. No se puede cambiar después.
+    branch: main
+    autoDeployTrigger: checksPass # Solo publica si pasan las pruebas de GitHub.
+    # Vite y Tailwind son dependencias de desarrollo: sin --include=dev no se podría compilar.
+    buildCommand: npm ci --include=dev --ignore-scripts && npm run build
+    startCommand: node apps/api/src/server.ts
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: HOST, value: 0.0.0.0 }
+      # Valor prudente: `npm run revisar` dice si hay que ajustarlo. De más, permitiría falsificar la IP.
+      - { key: TRUST_PROXY_HOPS, value: "1" }
+      - { key: CLOUDINARY_PREFIX, value: cotar-prod }
+      - { key: MAX_UPLOAD_BYTES, value: "10000000" }
+      - { key: MAIL_FROM, value: "Cotar <onboarding@resend.dev>" }
+      - { key: CODE_PEPPER, generateValue: true }
+      # Privadas: Render las pide al crear el servicio.
+      - { key: DATABASE_URL_APP, sync: false }
+      - { key: DATABASE_URL_PUBLIC, sync: false }
+      - { key: DATABASE_URL_SYSTEM, sync: false }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false }
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: ALLOWED_EMAILS, sync: false }

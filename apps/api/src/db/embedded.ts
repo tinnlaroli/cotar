@@ -1,10 +1,10 @@
 // PostgreSQL real para desarrollo y pruebas, sin Docker. Nunca se usa en producción.
-import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { migrate } from './migrate.ts';
+import { enableRoles } from './roles.ts';
 
 export async function startLocalDb(opts: { dir: string; port: number; password: string; persistent: boolean }) {
   const server = new EmbeddedPostgres({
@@ -30,18 +30,5 @@ export async function startLocalDb(opts: { dir: string; port: number; password: 
   await migrate(adminUrl);
 
   // Contraseñas nuevas en cada arranque: solo viven en la memoria de este proceso.
-  const admin = new pg.Client({ connectionString: adminUrl });
-  await admin.connect();
-  const urls: Record<string, string> = {};
-  for (const role of ['app', 'public', 'system']) {
-    const password = randomBytes(18).toString('hex');
-    await admin.query(`ALTER ROLE cotar_${role} LOGIN PASSWORD '${password}'`);
-    urls[`DATABASE_URL_${role.toUpperCase()}`] = url(`cotar_${role}`, password);
-  }
-  await admin.end();
-  return {
-    adminUrl,
-    env: urls as { DATABASE_URL_APP: string; DATABASE_URL_PUBLIC: string; DATABASE_URL_SYSTEM: string },
-    stop: () => server.stop(),
-  };
+  return { adminUrl, env: await enableRoles(adminUrl), stop: () => server.stop() };
 }

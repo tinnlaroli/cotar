@@ -43,6 +43,8 @@ export type Config = z.infer<typeof schema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const filled = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));
+  // Render publica aquí la dirección del servicio; con dominio propio se define APP_ORIGIN.
+  if (filled.RENDER_EXTERNAL_URL) filled.APP_ORIGIN ??= filled.RENDER_EXTERNAL_URL;
   const result = schema.safeParse(filled);
   if (!result.success) {
     // Solo nombres y motivo: nunca el valor recibido.
