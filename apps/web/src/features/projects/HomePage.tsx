@@ -1,7 +1,6 @@
 import type { ProjectSummary } from '@cotar/shared';
 import { Footprints, HardHat, House, Images, ListChecks, MapPin, Plus, Trash2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Navigate, useViewTransitionState } from 'react-router';
 import { queryClient } from '../../app/query.ts';
 import { Go } from '../../components/Go.tsx';
@@ -12,10 +11,8 @@ import { guideSeen } from '../../lib/device.ts';
 import { plural } from '../../lib/format.ts';
 import { projectQuery, projectsQuery } from '../../lib/queries.ts';
 import { AddPhotoBar } from '../add-photo/AddPhotoBar.tsx';
-import { NewProjectSheet } from './NewProjectSheet.tsx';
 
 export function HomePage() {
-  const [creating, setCreating] = useState(false);
   const { data, isPending, error, refetch } = useQuery(projectsQuery);
   const empty = data?.items.length === 0;
   if (empty && !guideSeen()) return <Navigate to="/empezar" replace />;
@@ -24,14 +21,13 @@ export function HomePage() {
       <div className="mb-6 flex min-h-12 flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl">Tus obras</h1>
         {!!data?.items.length && (
-          <button type="button" className="btn btn-quiet rise" aria-label="Nueva obra" onClick={() => setCreating(true)}><Plus />Obra</button>
+          <Go to="/empezar" className="btn btn-quiet rise"><Plus /><span className="sr-only">Nueva </span>Obra</Go>
         )}
       </div>
       {isPending ? <ProjectsSkeleton /> : !data ? <ErrorState error={error} onRetry={() => void refetch()} />
         : empty ? (
           <EmptyState icon={HardHat} title="Empieza con tu primera obra" body="Te guiamos en tres pasos hasta guardar tu primera foto.">
             <Go to="/empezar" className="btn btn-primary"><Footprints />Empezar paso a paso</Go>
-            <button type="button" className="btn-text mx-auto mt-3 flex" onClick={() => setCreating(true)}>Crearla por mi cuenta</button>
           </EmptyState>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -40,7 +36,6 @@ export function HomePage() {
         )}
       {!isPending && <p className="mt-10 text-center"><Go to="/papelera" className="btn-text"><Trash2 />Papelera</Go></p>}
       {!!data?.items.length && <AddPhotoBar />}
-      <NewProjectSheet open={creating} onClose={() => setCreating(false)} />
     </>
   );
 }

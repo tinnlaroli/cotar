@@ -10,7 +10,7 @@ import { api } from '../../lib/api.ts';
 import { celebrate } from '../../lib/celebrate.ts';
 import { markGuideSeen } from '../../lib/device.ts';
 import { setDirection } from '../../lib/motion.ts';
-import { meQuery, projectQuery } from '../../lib/queries.ts';
+import { meQuery, projectQuery, projectsQuery } from '../../lib/queries.ts';
 import { refresh } from '../../lib/trash.ts';
 import { PickButtons, type Picked } from '../add-photo/PickButtons.tsx';
 import { isActive } from '../upload/queue.ts';
@@ -21,7 +21,7 @@ const PLACES = ['Casa', 'Departamento', 'Cocina', 'Baño', 'Cuarto', 'Local'];
 const PARTS = ['Techo', 'Paredes', 'Piso', 'Pintura', 'Plomería', 'Electricidad'];
 interface Created { projectId: string; stageId: string; place: string; part: string }
 
-/** Primera vez: una pregunta por pantalla. Al terminar ya hay una obra con su primera foto. */
+/** La única forma de crear una obra: una pregunta por pantalla. La primera vez se abre sola. */
 export function GuidePage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -31,6 +31,8 @@ export function GuidePage() {
   const [created, setCreated] = useState<Created | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const user = useQuery(meQuery).data;
+  // Quien ya tiene obras no necesita la bienvenida. La que se está creando aquí no cuenta.
+  const again = (useQuery(projectsQuery).data?.items.length ?? 0) > (created ? 1 : 0);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(markGuideSeen, []);
@@ -77,12 +79,12 @@ export function GuidePage() {
     <div className="mx-auto max-w-md">
       <div className="flex min-h-11 items-center justify-between gap-3">
         {number > 1 ? <button type="button" className="btn-text -ml-2" onClick={() => { setDirection('back'); void navigate(-1); }}><ArrowLeft />Atrás</button> : <span />}
-        {number < 3 && <button type="button" className="btn-text -mr-2" onClick={() => go('/')}>Saltar guía</button>}
+        {number < 3 && <button type="button" className="btn-text -mr-2" onClick={() => { setDirection(again ? 'back' : 'forward'); void navigate('/', { viewTransition: true }); }}>{again ? 'Cancelar' : 'Saltar guía'}</button>}
       </div>
       <p className="tabular mt-2 mb-2 text-muted">Paso {number} de 3</p>
       <Progress className="h-1.5 rounded-full" value={number / 3} />
       {number === 1 && (
-        <Question key="1" heading={heading} title="¿Qué estás arreglando?" hint={`Hola, ${user?.user.name.split(' ')[0] ?? ''}. Vamos a guardar tu primera foto en tres pasos.`}>
+        <Question key="1" heading={heading} title="¿Qué estás arreglando?" hint={again ? 'Elige una opción o escribe el nombre de tu obra.' : `Hola, ${user?.user.name.split(' ')[0] ?? ''}. Vamos a guardar tu primera foto en tres pasos.`}>
           <Choices options={PLACES} value={place} other="Otro lugar" placeholder="Casa de mi mamá" onChoose={(v) => { setPlace(v); go('/empezar?paso=2'); }} />
         </Question>
       )}
@@ -156,7 +158,7 @@ function Finished({ created, heading, onOpen }: { created: Created; heading: Hea
   useEffect(() => { if (saved) celebrate(heading.current); }, [saved]);
   return (
     <div className="mx-auto max-w-md pt-4 text-center">
-      {photo && <img src={photo.previewUrl} alt="Tu primera foto" className="rise mx-auto aspect-[4/3] w-full rounded-2xl bg-subtle object-cover" />}
+      {photo && <img src={photo.previewUrl} alt="Tu foto" className="rise mx-auto aspect-[4/3] w-full rounded-2xl bg-subtle object-cover" />}
       <h1 ref={heading} tabIndex={-1} className="mt-6 text-3xl leading-tight outline-none">
         <span role="status">{saved ? <><Check /> Tu foto ya está guardada</> : saving ? 'Guardando tu foto…' : 'Tu foto aún no se guarda'}</span>
       </h1>

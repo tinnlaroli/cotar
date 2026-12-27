@@ -41,7 +41,7 @@ WCAG AA pide 4.5 en texto y 3 en íconos. Los dos acentos **no sirven como color
 
 ## 0. Primera vez guiada (`/empezar`)
 
-Se abre sola una vez, cuando la cuenta no tiene obras; se puede saltar y repetir desde Ayuda.
+Se abre sola una vez, cuando la cuenta no tiene obras; se puede saltar. También es la única forma de crear una obra: la abren `+ Obra` y Ayuda, sin la bienvenida si ya hay otras.
 
 1. "¿Qué estás arreglando?" 2. "¿Qué parte va primero?" 3. "Guarda una foto de cómo está hoy".
 
@@ -74,7 +74,7 @@ Se abre sola una vez, cuando la cuenta no tiene obras; se puede saltar y repetir
 - **Portada:** la foto destacada más reciente; si no hay, la más reciente.
 - **Vacío:** "Empieza con tu primera obra. Te guiamos en tres pasos hasta guardar tu primera foto." → `Empezar paso a paso`.
 - **Agregar foto:** botón fijo abajo. Propone la última etapa usada y deja cambiarla.
-- **Nueva obra:** nombre y etapas sugeridas para activar (Impermeabilización, Techo, Entrada, Cuartos, Limpieza, Pintura) o escribir otra.
+- **Nueva obra:** `+ Obra` abre los mismos tres pasos de la guía. La ubicación y las demás etapas se agregan dentro de la obra.
 
 ## 2. Proyecto
 

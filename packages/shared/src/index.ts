@@ -1,9 +1,6 @@
 // Contratos de la API. Un solo esquema valida formulario, petición y respuesta.
 import { z } from 'zod';
 
-export const SUGGESTED_STAGES = [
-  'Impermeabilización', 'Techo', 'Entrada', 'Cuartos', 'Limpieza', 'Pintura',
-] as const;
 
 export const UPLOAD_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'] as const;
 export const PHOTO_TYPES = ['BEFORE', 'PROGRESS', 'AFTER'] as const;
