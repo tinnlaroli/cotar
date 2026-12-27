@@ -1,9 +1,12 @@
 import type { Purchase } from '@cotar/shared';
+import { ArrowLeft, Layers, Package, Plus, Search, ShoppingCart } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { queryClient } from '../../app/query.ts';
 import { Go } from '../../components/Go.tsx';
+import { CountUp } from '../../components/CountUp.tsx';
+import { KindIcon } from '../../components/icons.tsx';
 import { RowsSkeleton } from '../../components/skeletons.tsx';
 import { EmptyState, ErrorState, order, Photo } from '../../components/ui.tsx';
 import { formatDay, formatMoney, formatQuantity, plural } from '../../lib/format.ts';
@@ -38,12 +41,12 @@ export function PurchasesPage() {
   return (
     <>
       {stage
-        ? <Go to={`/etapas/${stage.id}`} back state={{ name: stage.name, projectName: name, projectId: id }} className="btn-text -ml-2">← <span className="vt-stage-title ml-1">{stage.name}</span></Go>
-        : <Go to={`/proyectos/${id}`} back className="btn-text -ml-2">← <span className="vt-project-title ml-1">{name ?? 'Proyecto'}</span></Go>}
+        ? <Go to={`/etapas/${stage.id}`} back state={{ name: stage.name, projectName: name, projectId: id }} className="btn-text -ml-2"><ArrowLeft /><span className="vt-stage-title">{stage.name}</span></Go>
+        : <Go to={`/proyectos/${id}`} back className="btn-text -ml-2"><ArrowLeft /><span className="vt-project-title">{name ?? 'Obra'}</span></Go>}
       <h1 className="mt-1 text-3xl">Compras</h1>
       {!ready ? <div className="mt-5"><RowsSkeleton label="Cargando compras" /></div> : (
         <>
-          <p className="tabular mt-3 font-display text-4xl font-bold"><span key={sumCents(shown)} className="pop inline-block">{formatMoney(sumCents(shown))}</span></p>
+          <p className="tabular mt-3 font-display text-3xl font-bold break-words min-[390px]:text-4xl"><CountUp value={sumCents(shown)} format={formatMoney} /></p>
           <p className="tabular mt-1 mb-5 text-muted">
             {plural(shown.length, 'compra', 'compras')}{unpriced > 0 && ` · ${unpriced} sin precio, no ${unpriced === 1 ? 'está' : 'están'} en el total`}
           </p>
@@ -54,19 +57,19 @@ export function PurchasesPage() {
             </div>
           )}
           {all.length >= SEARCH_FROM && (
-            <input type="search" className="field mb-5" aria-label="Buscar compras" placeholder="Buscar material, marca o tienda" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <div className="relative mb-5"><Search className="absolute top-3.5 left-4 text-muted" /><input type="search" className="field pl-12" aria-label="Buscar compras" placeholder="Buscar material, marca o tienda" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
           )}
-          {!stages.length ? <EmptyState title="Primero agrega una etapa" body="Cada compra se guarda en la etapa donde se usó." />
+          {!stages.length ? <EmptyState icon={Layers} title="Primero agrega una etapa" body="Cada compra se guarda en la etapa donde se usó." />
             : !shown.length ? (search.trim()
-              ? <EmptyState title="No encontramos esa compra" body="Prueba con otra palabra o revisa la etapa elegida." />
-              : <EmptyState title="Aún no hay compras" body="Guarda el material, la marca y dónde lo compraste. Te servirá cuando necesites más." />)
+              ? <EmptyState icon={Search} title="No encontramos esa compra" body="Prueba con otra palabra o revisa la etapa elegida." />
+              : <EmptyState icon={ShoppingCart} title="Aún no hay compras" body="Guarda el material, la marca y dónde lo compraste. Te servirá cuando necesites más." />)
               : (
-                <div key={stage?.id} className="grid gap-6">
+                <div key={stage?.id} className="grid grid-cols-1 gap-6">
                   {groupByStage(shown, stages).map((g) => (
                     <section key={g.stage.id}>
                       {!stage && (
                         <div className="mb-2 flex items-baseline justify-between gap-3">
-                          <h2 className="min-w-0 truncate text-lg">{g.stage.name}</h2>
+                          <h2 className="flex min-w-0 items-center gap-2 text-lg"><KindIcon name={g.stage.name} /><span className="truncate">{g.stage.name}</span></h2>
                           <p className="tabular shrink-0 font-semibold text-muted">{formatMoney(g.totalCents)}</p>
                         </div>
                       )}
@@ -80,7 +83,7 @@ export function PurchasesPage() {
         </>
       )}
       <div className="vt-bar fixed inset-x-0 bottom-0 z-10 border-t border-subtle bg-canvas/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button type="button" className="btn btn-primary mx-auto flex w-full max-w-md" disabled={!ready || !stages.length} onClick={() => setEditing('new')}>Agregar compra</button>
+        <button type="button" className="btn btn-primary mx-auto flex w-full max-w-md" disabled={!ready || !stages.length} onClick={() => setEditing('new')}><Plus />Agregar compra</button>
       </div>
       {editing && (
         <PurchaseSheet key={editing === 'new' ? 'new' : editing.id} purchase={editing === 'new' ? null : editing}
@@ -94,13 +97,15 @@ function Row({ purchase: p, onOpen }: { purchase: Purchase; onOpen: () => void }
   const amount = p.quantity !== null && `${formatQuantity(p.quantity)} ${p.unit ?? ''}`.trim();
   return (
     <button type="button" onClick={onOpen} className="group flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-canvas active:bg-subtle/60">
-      <span className="size-14 shrink-0 overflow-hidden rounded-xl"><Photo src={p.thumbUrl} alt="" className="card-photo" /></span>
+      <span className="size-14 shrink-0 overflow-hidden rounded-xl"><Photo src={p.thumbUrl} alt="" className="card-photo" fallback={<Package className="size-6" />} /></span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-base font-bold">{p.name}</span>
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="max-w-full font-display text-base font-bold break-words">{p.name}</span>
+          <span className={`tabular ml-auto shrink-0 ${p.totalCents === null ? 'text-sm text-muted' : 'font-semibold'}`}>{p.totalCents === null ? 'Sin precio' : formatMoney(p.totalCents)}</span>
+        </span>
         {(p.details || amount) && <span className="block truncate text-sm">{[amount, p.details].filter(Boolean).join(' · ')}</span>}
         <span className="tabular block truncate text-sm text-muted">{[p.store, formatDay(p.purchasedOn)].filter(Boolean).join(' · ')}</span>
       </span>
-      <span className={`tabular shrink-0 ${p.totalCents === null ? 'text-sm text-muted' : 'font-semibold'}`}>{p.totalCents === null ? 'Sin precio' : formatMoney(p.totalCents)}</span>
     </button>
   );
 }

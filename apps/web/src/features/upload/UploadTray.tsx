@@ -1,3 +1,4 @@
+import { ChevronDown, CloudUpload, RotateCcw, RotateCw, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { Check, Progress } from '../../components/ui.tsx';
@@ -48,9 +49,15 @@ export function UploadTray() {
     <section aria-label="Subida de fotos" className={`${leaving ? 'tray-out' : 'tray-in'} vt-tray fixed inset-x-3 bottom-24 z-20 mx-auto max-w-md rounded-2xl border border-subtle bg-surface shadow-lg`}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) { setLeaving(false); uploads.clearDone(); } }}>
       <div className="flex items-center justify-between gap-3 px-4 py-2">
-        <h2 role="status" className="tabular text-base">{title}</h2>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span key={active ? 'subiendo' : attention ? 'atencion' : 'listo'} className={`badge-in grid size-9 shrink-0 place-items-center rounded-full ${active || !attention ? 'bg-brand text-white' : 'bg-selected'}`}>
+            {active ? <CloudUpload className="lift" /> : attention ? <TriangleAlert /> : <Check onBrand />}
+          </span>
+          <h2 role="status" className="tabular text-base">{title}</h2>
+        </span>
         {active || attention
-          ? <button type="button" className="btn-text" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Ocultar' : 'Ver'}</button>
+          ? <button type="button" aria-label="Detalle de la subida" className="press grid size-11 shrink-0 place-items-center text-brand" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <ChevronDown className={`transition-transform duration-300 ${open ? '' : 'rotate-180'}`} /></button>
           : <button type="button" className="btn-text" onClick={() => setLeaving(true)}>Listo</button>}
       </div>
       <Progress className="h-1" value={items.reduce((n, i) => n + (i.state === 'done' ? 1 : i.progress * 0.9), 0) / items.length} />
@@ -68,9 +75,9 @@ export function UploadTray() {
                   {(i.state === 'error' || i.state === 'duplicate') && (
                     <div className="flex flex-wrap gap-x-3">
                       {i.state === 'error'
-                        ? <button type="button" className="btn-text" onClick={() => uploads.retry(i.key)}>Reintentar</button>
+                        ? <button type="button" className="btn-text" onClick={() => uploads.retry(i.key)}><RotateCw />Reintentar</button>
                         : <button type="button" className="btn-text" onClick={() => uploads.uploadAnyway(i.key)}>Subir de todos modos</button>}
-                      {i.duplicate?.inTrash && <button type="button" className="btn-text" onClick={() => void restoreDuplicate(i)}>Restaurar</button>}
+                      {i.duplicate?.inTrash && <button type="button" className="btn-text" onClick={() => void restoreDuplicate(i)}><RotateCcw />Restaurar</button>}
                       <button type="button" className="btn-text" onClick={() => uploads.remove(i.key)}>{i.state === 'error' ? 'Descartar' : 'Omitir'}</button>
                     </div>
                   )}

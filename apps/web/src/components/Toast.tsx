@@ -1,3 +1,4 @@
+import { Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { messageOf } from '../lib/api.ts';
 import { hideToast, showToast, useToast, type ToastData } from '../lib/toast.ts';
@@ -37,7 +38,7 @@ function ToastCard({ toast }: { toast: ToastData }) {
       <p className="min-w-0 font-medium break-words">{toast.message}</p>
       {toast.undo && (
         <button type="button" disabled={busy} onClick={() => void undo()}
-          className="press min-h-11 shrink-0 rounded-xl px-3 font-semibold underline underline-offset-4 focus-visible:outline-white">{toast.label ?? 'Deshacer'}</button>
+          className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 font-semibold underline underline-offset-4 focus-visible:outline-white"><Undo2 />{toast.label ?? 'Deshacer'}</button>
       )}
     </div>
   );

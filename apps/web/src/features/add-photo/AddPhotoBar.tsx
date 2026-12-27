@@ -1,6 +1,8 @@
 import type { PhotoType } from '@cotar/shared';
+import { ArrowLeft, Camera, House, Images, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { KindIcon, Stat, StatusTag } from '../../components/icons.tsx';
 import { BottomSheet, ErrorState, Photo } from '../../components/ui.tsx';
 import { ApiError } from '../../lib/api.ts';
 import { lastStage, suggestedType } from '../../lib/device.ts';
@@ -20,7 +22,7 @@ export function AddPhotoBar({ projectId }: { projectId?: string }) {
   return (
     <>
       <div className="vt-bar fixed inset-x-0 bottom-0 z-10 border-t border-subtle bg-canvas/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button type="button" className="btn btn-primary mx-auto flex w-full max-w-md" onClick={() => setOpen(true)}>Agregar foto</button>
+        <button type="button" className="btn btn-primary snap mx-auto flex w-full max-w-md" onClick={() => setOpen(true)}><Camera />Agregar foto</button>
       </div>
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Agregar foto">
         <Destination projectId={projectId} onPick={(picked, target) => { setOpen(false); setUpload({ ...picked, target }); }} />
@@ -46,7 +48,8 @@ function Destination({ projectId, onPick }: { projectId?: string; onPick: (picke
   return (
     <div className="rise grid gap-5">
       <div className="flex items-center justify-between gap-3 rounded-2xl bg-canvas p-4">
-        <p className="min-w-0">
+        <span className="badge-in grid size-12 shrink-0 place-items-center rounded-xl bg-brand text-white"><KindIcon name={stage.name} className="size-6" /></span>
+        <p className="min-w-0 flex-1">
           <span className="block text-sm text-muted">Se guardará en</span>
           <span className="block truncate font-display text-lg font-bold">{stage.name}</span>
           <span className="block truncate text-muted">{stage.projectName}</span>
@@ -78,7 +81,7 @@ function StagePicker({ projectId, onChoose }: { projectId?: string; onChoose: (s
         <ul className="grid gap-2">
           {items.map((p) => (
             <li key={p.id}><button type="button" className={row} onClick={() => setPicked(p.id)}>
-              <span className="size-12 shrink-0 overflow-hidden rounded-xl"><Photo src={p.coverUrl} alt="" /></span>
+              <span className="size-12 shrink-0 overflow-hidden rounded-xl"><Photo src={p.coverUrl} alt="" fallback={<KindIcon name={p.name} fallback={House} />} /></span>
               <span className="min-w-0 truncate font-semibold">{p.name}</span>
             </button></li>
           ))}
@@ -93,17 +96,19 @@ function StagePicker({ projectId, onChoose }: { projectId?: string; onChoose: (s
       <ul className="grid gap-2">
         {stages.map((s) => (
           <li key={s.id}><button type="button" className={row} onClick={() => onChoose(s.id)}>
-            <span className="size-12 shrink-0 overflow-hidden rounded-xl"><Photo src={s.coverUrl} alt="" /></span>
+            <span className="size-12 shrink-0 overflow-hidden rounded-xl"><Photo src={s.coverUrl} alt="" fallback={<KindIcon name={s.name} />} /></span>
             <span className="min-w-0">
               <span className="block truncate font-semibold">{s.name}</span>
-              <span className="tabular block text-sm text-muted">{plural(s.photosTotal, 'foto', 'fotos')} · {STATUS_LABEL[s.status]}</span>
+              <span className="flex gap-4 text-sm text-muted">
+                <Stat icon={Images} value={s.photosTotal} label={plural(s.photosTotal, 'foto', 'fotos')} /><StatusTag status={s.status} label={STATUS_LABEL[s.status]} />
+              </span>
             </span>
           </button></li>
         ))}
       </ul>
       {adding || !stages.length ? <div className="rise mt-4"><NewStageForm projectId={current} onDone={onChoose} /></div>
-        : <button type="button" className="btn-text mt-2 -ml-2" onClick={() => setAdding(true)}>Agregar otra etapa</button>}
-      {!projectId && items.length > 1 && <button type="button" className="btn-text mt-2 -ml-2 flex" onClick={() => { setPicked(null); setAdding(false); }}>← Elegir otra obra</button>}
+        : <button type="button" className="btn-text mt-2 -ml-2" onClick={() => setAdding(true)}><Plus />Agregar otra etapa</button>}
+      {!projectId && items.length > 1 && <button type="button" className="btn-text mt-2 -ml-2 flex" onClick={() => { setPicked(null); setAdding(false); }}><ArrowLeft />Elegir otra obra</button>}
     </div>
   );
 }

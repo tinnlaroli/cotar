@@ -1,54 +1,54 @@
-# Contexto de la conversación de diseño (22 dic 2026)
+# Contexto del producto
 
-Resumen para continuar en otra sesión. La transcripción completa está en `conversacion/2026-12-22-diseno-mvp.zip` (excluida de git). Toda la app vive en `C:\Users\Hp Martin\Documents\00_Dev\cotar`.
+## Qué es
 
-## Lo que se pidió
+Cotar es una app web para guardar, ordenar y comparar las fotos de una remodelación o construcción. Se usa sobre todo desde el teléfono y se puede instalar como app.
 
-Diseñar y construir el MVP de **Cotar**, PWA mobile-first para gestión visual, archivo y comparación de remodelaciones y obras, con base escalable a SaaS multi-tenant. Requisito transversal: seguridad con SSDLC y OWASP.
+## El problema
 
-- **Uso inmediato:** remodelaciones por etapas (Impermeabilización, Techo, Entrada, Cuartos, Limpieza, Pintura), respaldo en la nube para liberar el teléfono, evidencia para Infonavit y supervisión de obras de terceros.
-- **Futuro:** arquitectos, contratistas, ingenieros civiles y administradores con varios proyectos y clientes.
-- **Identidad cerrada, no cambiar:** los 8 tokens CSS (en `02-arquitectura-y-api.md`); Quicksand 600–700 en títulos; Manrope 400–600 en cuerpo, con `.tabular` en fechas, folios y conteos.
-- **Estilo:** limpio, sobrio, Swiss/orgánico; botones de 44×44 px o más; estados vacíos con guía; indicador claro de respaldo.
-- **MVP:** proyectos y etapas; fotos Antes/Proceso/Después con destacadas y privadas; comparador deslizable por pares; fecha EXIF con `exifr`, editable; subida firmada a Cloudinary; enlace público de solo lectura revocable; PWA y papelera. Agregados después por la persona: descarga de la obra en ZIP por etapa y detección de fotos repetidas.
-- **Fase 2:** reporte PDF, cola offline con IndexedDB, cámara con superposición del "Antes".
-- **Entregables:** esquema SQL, arquitectura y API, pantallas y componentes, plan de 3 sprints con corte a v2.
+Las fotos de una obra terminan mezcladas en el carrete y en chats: sin orden, con fechas poco confiables y ocupando espacio. Cuando hacen falta, para mostrar el avance, reclamar una garantía o recordar por dónde pasa una tubería, cuesta encontrarlas.
 
-## Estado
+## Para quién
 
-- Los cuatro entregables y `04-seguridad.md` están escritos.
-- Sprint 1 construido y probado en local contra PostgreSQL 18 y la cuenta real de Cloudinary. Falta publicarlo y probarlo en teléfonos.
-- Sprint 2 construido y probado en local: comparador, visor, edición, papelera, avance, notas y compras. Lo que falta está en `05-plan.md`.
-- Sprint 3 construido y probado en local: compartir, ZIP, segunda copia, purga, cuenta y PWA.
-- Publicada en https://cotar.onrender.com con Neon, Resend y Cloudinary (`render.yaml`, `06-publicar.md`).
-- Sencillez (26 dic 2026): primera vez guiada, `Agregar foto` desde el inicio, subida con detalles plegados, palabras más claras y ayuda ilustrada. Probado en local; falta observar a una persona mayor usándola.
-- Código en el repositorio público `tinnlaroli/cotar`; el CI corre en cada envío.
+- **Hoy:** quien remodela su casa o supervisa la obra de un familiar, aunque no se lleve bien con la tecnología. La referencia es que una persona de 60 años pueda guardar una foto sin ayuda.
+- **Más adelante:** arquitectos, contratistas y administradores con varias obras y clientes.
 
-## Confirmado por la persona
+## Qué resuelve
 
-- Agregar al MVP la descarga en ZIP y la detección de repetidas (22 dic 2026).
-- Sprint 2 con visor deslizable y un catálogo de compras de materiales por etapa (22 dic 2026).
-- Quiere hosting gratuito. Propuesta sin confirmar: Render, Neon y Resend. La segunda copia va a una carpeta de su computadora; R2 queda como opción si quiere automatizarla.
-- Ya abrió su cuenta de Cloudinary.
-- Debe poder usarla alguien de 60 años. Pidió la guía y las mejoras de sencillez, **sin** agrandar la letra (26 dic 2026).
+1. **Ordenar:** obras divididas en etapas, con fotos de Antes, Durante y Después, avance, notas y compras.
+2. **Respaldar:** la foto se marca como guardada solo cuando el servidor comprobó que llegó a la nube.
+3. **Comparar:** un deslizador entre dos fotos del mismo lugar.
+4. **Mostrar:** un enlace de solo lectura que caduca, se cambia o se apaga.
+5. **Llevarse todo:** un ZIP con los originales y una segunda copia fuera de la nube.
 
-## Decisiones propuestas por Claude
+## Principios
 
-Aprobadas por la persona al iniciar el Sprint 1 (22 dic 2026), junto con dos correcciones: no sugerir borrar fotos del teléfono hasta tener la segunda copia, y avisar que el enlace público muestra la descripción del proyecto y los textos y fechas de las fotos.
+- **No prometer de más.** Cotar no sugiere borrar fotos del teléfono hasta que todas tienen segunda copia, y no presenta un total de compras como completo si faltan precios.
+- **Lo privado sigue privado.** El enlace público no muestra notas, compras, ubicación ni fotos privadas, y las imágenes salen sin GPS.
+- **Todo se puede deshacer.** Lo borrado se recupera durante 30 días.
+- **Una pregunta a la vez.** Pocas opciones, una acción principal por pantalla y palabras de uso diario.
+- **Iconos que ayudan.** Sustituyen palabras cuando se reconocen sin leer; las acciones principales conservan su nombre.
+
+## Identidad
+
+- **Color:** terracota para el antes, verde para el después y dorado para lo elegido. Terracota y dorado solo se usan como relleno: como texto no alcanzan contraste.
+- **Letra:** Quicksand en títulos y Manrope en el resto.
+- **Logo:** una C partida, como el comparador ([`marca/a.svg`](marca/a.svg)).
+- **Iconos:** [Lucide](https://lucide.dev), sin mezclar otros paquetes.
+
+## Decisiones que dan forma al producto
 
 | Decisión | Motivo |
 |---|---|
-| Cloudinary `authenticated`; imágenes públicas por proxy de la API | Evita filtrar el original con GPS y hace efectiva la revocación |
-| "Respaldada" solo tras verificar en Cloudinary | La persona borrará su copia confiando en ese aviso |
-| Acceso con código de 6 dígitos por correo | Sin contraseñas; funciona en la PWA instalada en iPhone |
-| Fastify, Zod y `pg`, en un solo origen | El backend no estaba definido |
-| RLS y tres roles de base | Aislamiento aunque falle la API |
-| Acentos solo como relleno | No alcanzan contraste para texto |
-| Logo A, la C partida (`marca/a.svg`) | Es el antes y después; aceptado "más o menos", se puede afinar |
-| Compras aparte del enlace público; sin precio no cuentan como $0 | Los gastos son privados y el total no debe engañar |
-| Columnas `[+]` y tablas de soporte | Motivo en `001_init.sql` |
+| Código de 6 dígitos por correo | No hay contraseñas que recordar ni que guardar, y funciona en la app instalada en iPhone |
+| Originales protegidos en Cloudinary; imágenes públicas a través de la API | El original puede llevar GPS, y apagar un enlace debe surtir efecto |
+| Aislamiento por cuenta dentro de la base (RLS) | Protege los datos aunque falle la API |
+| Web y API en un solo origen | Menos superficie de ataque y cookies más estrictas |
+| Compras aparte del enlace público | Los gastos son privados |
+| Servicios con plan gratuito | Permite validar la idea antes de gastar |
 
-## Pendiente
+## Estado
 
-- **De la persona:** abrir cuentas de Render, Neon y Resend para publicar; revisar qué pide Infonavit; validar el aviso de privacidad con una persona abogada.
-- **Siguiente paso:** publicar, probar en teléfonos reales y cerrar las puertas de salida pendientes en `05-plan.md`.
+El MVP está publicado en https://cotar.onrender.com. El registro no está abierto: solo entran los correos autorizados.
+
+Falta probarlo a fondo en teléfonos reales, observar a una persona mayor usándolo y validar el aviso de privacidad con una persona abogada. El detalle y lo que sigue están en el [plan](05-plan.md).

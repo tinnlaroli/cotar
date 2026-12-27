@@ -1,3 +1,4 @@
+import { CloudAlert, CloudCheck, LogOut, MonitorSmartphone, ShieldCheck, Smartphone, UserX } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { queryClient } from '../../app/query.ts';
@@ -26,16 +27,16 @@ export function AccountSheet({ email }: { email: string }) {
           <Progress className="h-1.5 rounded-full" value={Math.min(1, data.usage.bytes / data.usage.limitBytes)} />
         </div>
       )}
-      {install.prompt && <button type="button" className="btn btn-primary" onClick={() => void install.prompt!()}>Instalar Cotar en este dispositivo</button>}
+      {install.prompt && <button type="button" className="btn btn-primary" onClick={() => void install.prompt!()}><Smartphone />Instalar Cotar en este dispositivo</button>}
       {install.ios && <p className="rounded-xl bg-canvas p-3">Para instalarla en tu iPhone, abre Cotar en Safari, toca <strong>Compartir</strong> y luego <strong>Agregar a inicio</strong>.</p>}
       {pending && <p className="rounded-xl bg-selected p-3 font-medium">Hay fotos subiendo. Si sales ahora, se cancelan.</p>}
       <FormError error={logout.error} />
       <div className="grid gap-3">
-        <button type="button" className="btn btn-quiet" disabled={logout.isPending} onClick={() => logout.mutate('/auth/logout')}>Salir</button>
-        <button type="button" className="btn btn-quiet" disabled={logout.isPending} onClick={() => logout.mutate('/auth/logout-all')}>Salir en todos los dispositivos</button>
+        <button type="button" className="btn btn-quiet" disabled={logout.isPending} onClick={() => logout.mutate('/auth/logout')}><LogOut />Salir</button>
+        <button type="button" className="btn btn-quiet" disabled={logout.isPending} onClick={() => logout.mutate('/auth/logout-all')}><MonitorSmartphone />Salir en todos los dispositivos</button>
       </div>
       <div className="border-t border-subtle pt-2">
-        <a href="/privacidad" className="btn-text -ml-2">Aviso de privacidad</a>
+        <a href="/privacidad" className="btn-text -ml-2"><ShieldCheck />Aviso de privacidad</a>
         <DeleteAccount />
       </div>
     </div>
@@ -47,9 +48,9 @@ function Backup({ copies }: { copies: { photos: number; pending: number; reduced
   if (!copies.photos) return null;
   return (
     <div className="rounded-xl bg-canvas p-3">
-      <p className="font-medium">{copies.pending
+      <p className="flex gap-2 font-medium">{copies.pending ? <CloudAlert /> : <CloudCheck className="text-brand" />}<span>{copies.pending
         ? `${plural(copies.pending, 'foto aún no tiene', 'fotos aún no tienen')} segunda copia`
-        : `✓ ${copies.photos === 1 ? 'Tu foto tiene' : `Tus ${copies.photos} fotos tienen`} segunda copia`}</p>
+        : `${copies.photos === 1 ? 'Tu foto tiene' : `Tus ${copies.photos} fotos tienen`} segunda copia`}</span></p>
       <p className="mt-1 text-sm text-muted">{copies.pending
         ? 'Consérvalas también en tu teléfono. Cada foto dice si ya la tiene.'
         : 'Ya puedes borrarlas de tu teléfono.'}
@@ -63,7 +64,7 @@ function DeleteAccount() {
   const remove = useMutation({ mutationFn: () => api(null, 'DELETE', '/me', { email: value }), onSuccess: leave });
   return (
     <details>
-      <summary className="btn-text -ml-2 list-none">Eliminar cuenta</summary>
+      <summary className="btn-text -ml-2 list-none"><UserX />Eliminar cuenta</summary>
       <form className="rise mt-2 grid gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); remove.mutate(); }}>
         <p>Se cierran tus sesiones, se apagan tus enlaces y todo se borra en 30 días. Si entras antes, la eliminación se cancela y tus obras te esperan en la papelera.</p>
         <p className="font-medium">Si quieres conservar tus fotos, descarga primero tus obras.</p>

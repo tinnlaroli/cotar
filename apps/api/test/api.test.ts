@@ -171,6 +171,22 @@ test('rechaza otro origen, contenido que no es JSON y campos desconocidos', asyn
   assert.equal((await call('POST', '/projects', { name: '   ' }, cookie)).status, 400);
 });
 
+test('con los tres saltos de Render, el límite cuenta a cada visitante y no cree direcciones inventadas', async () => {
+  const config = loadConfig({ ...baseEnv, ...pgServer.env, TRUST_PROXY_HOPS: '3' });
+  const behind = await buildApp({ config, db, cloudinary: createCloudinary(config), mailer: { async sendCode() {} } });
+  // La conexión llega del último proxy; la cadena trae, en orden: lo que inventó el visitante, el visitante y dos proxies.
+  const left = async (forged: string, visitor: string) => {
+    const res = await behind.inject({ url: '/api/health', remoteAddress: '10.9.9.9', headers: { 'x-forwarded-for': `${forged}, ${visitor}, 172.70.0.1, 10.1.1.1` } });
+    assert.deepEqual(res.json(), { ok: true }); // Ni la IP ni la red interna.
+    return Number(res.headers['x-ratelimit-remaining']);
+  };
+  try {
+    const first = await left('203.0.113.1', '198.51.100.1');
+    assert.equal(await left('203.0.113.2', '198.51.100.1'), first - 1);
+    assert.equal(await left('203.0.113.1', '198.51.100.2'), first);
+  } finally { await behind.close(); }
+});
+
 test('envía las cabeceras de seguridad', async () => {
   const { headers } = await call('GET', '/health');
   assert.match(String(headers['content-security-policy']), /default-src 'none'.*frame-ancestors 'none'/);

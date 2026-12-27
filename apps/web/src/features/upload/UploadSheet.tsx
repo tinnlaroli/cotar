@@ -1,6 +1,8 @@
 import { PHOTO_TYPES, type PhotoType, type TakenAtSource } from '@cotar/shared';
+import { CalendarDays, CloudUpload, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Loader } from '../../components/Loader.tsx';
+import { TYPE_ICON } from '../../components/icons.tsx';
 import { BottomSheet, order, Progress } from '../../components/ui.tsx';
 import { rememberStage } from '../../lib/device.ts';
 import { formatDateTime, plural, SOURCE_LABEL, toInputValue, TYPE_LABEL } from '../../lib/format.ts';
@@ -121,11 +123,12 @@ export function UploadSheet({ files, fromCamera = false, stageId, stageName, def
                 ))}
               <fieldset className="grid grid-cols-3 gap-2">
                 <legend className="mb-2 font-medium">{one ? '¿De cuándo es la foto?' : '¿De cuándo son las fotos?'}</legend>
-                {PHOTO_TYPES.map((t) => (
-                  <label key={t} className="press grid min-h-12 cursor-pointer place-items-center rounded-xl border border-subtle font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-                    <input type="radio" name="type" className="sr-only" checked={t === type} onChange={() => setType(t)} />{TYPE_LABEL[t]}
-                  </label>
-                ))}
+                {PHOTO_TYPES.map((t) => {
+                  const TypeIcon = TYPE_ICON[t];
+                  return <label key={t} className="press grid min-h-16 cursor-pointer place-content-center place-items-center gap-0.5 rounded-xl border border-subtle font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+                    <input type="radio" name="type" className="sr-only" checked={t === type} onChange={() => setType(t)} /><TypeIcon key={t === type ? 'on' : 'off'} className={t === type ? 'spin-pop' : ''} />{TYPE_LABEL[t]}
+                  </label>;
+                })}
                 <p key={type} className="swap col-span-3 text-sm text-muted">{TYPE_HINT[type]}</p>
               </fieldset>
               {!details && !one && unsure > 0 && (
@@ -136,7 +139,7 @@ export function UploadSheet({ files, fromCamera = false, stageId, stageName, def
                   <p><span className="font-medium">¿Es correcta la fecha?</span> <span className="text-muted">La foto no dice con seguridad cuándo se tomó.</span></p>
                   {dateField(one)}
                 </div>
-              ) : <p className="tabular text-muted">Tomada el {formatDateTime(one.takenAt)}</p>)}
+              ) : <p className="tabular flex items-center gap-1.5 text-muted"><CalendarDays /><span className="sr-only">Tomada el </span>{formatDateTime(one.takenAt)}</p>)}
               {details && drafts.length > 1 && (
                 <div className="flex items-end gap-2">
                   <label className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 text-sm font-medium">Una fecha para todas
@@ -162,8 +165,8 @@ export function UploadSheet({ files, fromCamera = false, stageId, stageName, def
                 </ul>
               )}
               {drafts.some((d) => !d.isOriginal) && <p className="text-sm text-muted">{one ? 'Pesa demasiado: se guardará en tamaño reducido.' : `${plural(drafts.filter((d) => !d.isOriginal).length, 'foto pesa demasiado y se guardará', 'fotos pesan demasiado y se guardarán')} en tamaño reducido.`}</p>}
-              {!details && <button type="button" className="btn-text -my-2 -ml-2 w-fit" onClick={() => setDetails(true)}>{one ? 'Cambiar fecha o descripción' : 'Cambiar fechas o descripciones'}</button>}
-              <button className="btn btn-primary sticky bottom-0" disabled={!drafts.every(valid)}>{one ? 'Guardar foto' : `Guardar ${drafts.length} fotos`}</button>
+              {!details && <button type="button" className="btn-text -my-2 -ml-2 w-fit" onClick={() => setDetails(true)}><Pencil />{one ? 'Cambiar fecha o descripción' : 'Cambiar fechas o descripciones'}</button>}
+              <button className="btn btn-primary sticky bottom-0" disabled={!drafts.every(valid)}><CloudUpload />{one ? 'Guardar foto' : `Guardar ${drafts.length} fotos`}</button>
             </>
           )}
         </form>

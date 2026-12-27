@@ -1,5 +1,7 @@
 import { useLayoutEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { CloudOff, Ellipsis, RotateCw, X } from 'lucide-react';
 import { messageOf } from '../lib/api.ts';
+import { IconButton, type LucideIcon } from './icons.tsx';
 
 const EXIT_MS = 300; // Igual que la salida de .sheet en index.css.
 
@@ -66,7 +68,7 @@ export function BottomSheet({ open, onClose, onClosed, title, morph = false, chi
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-subtle sm:hidden" aria-hidden="true" />
             <div className="flex items-start justify-between gap-4">
               <h2 id={titleId} className="pt-2 text-xl">{title}</h2>
-              <button type="button" className="btn-text shrink-0" onClick={onClose}>Cerrar</button>
+              <IconButton icon={X} label="Cerrar" onClick={onClose} className="-mr-1 bg-canvas" />
             </div>
           </div>
           {children}
@@ -76,9 +78,10 @@ export function BottomSheet({ open, onClose, onClosed, title, morph = false, chi
   );
 }
 
-export function EmptyState({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+export function EmptyState({ icon: Icon, title, body, children }: { icon: LucideIcon; title: string; body: string; children?: ReactNode }) {
   return (
-    <div className="rise rounded-2xl border border-dashed border-muted/50 px-6 py-12 text-center">
+    <div className="rise rounded-2xl border border-dashed border-muted/50 px-6 py-10 text-center">
+      <span className="badge-in draw mx-auto mb-4 grid size-20 place-items-center rounded-full bg-brand text-white"><Icon className="size-9" /></span>
       <h2 className="text-xl">{title}</h2>
       <p className="mx-auto mt-2 max-w-sm text-muted">{body}</p>
       {children && <div className="mt-6">{children}</div>}
@@ -89,9 +92,10 @@ export function EmptyState({ title, body, children }: { title: string; body: str
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <div role="alert" className="rise rounded-2xl border border-subtle bg-surface px-6 py-10 text-center">
+      <CloudOff className="mx-auto mb-3 size-9 text-muted" />
       <h2 className="text-xl">No pudimos cargar esto</h2>
       <p className="mt-2 text-muted">{messageOf(error)}</p>
-      <button type="button" className="btn btn-primary mt-6" onClick={onRetry}>Reintentar</button>
+      <button type="button" className="btn btn-primary mt-6" onClick={onRetry}><RotateCw />Reintentar</button>
     </div>
   );
 }
@@ -100,9 +104,9 @@ export const FormError = ({ error }: { error: unknown }) =>
   error ? <p role="alert" className="nudge mb-3 rounded-xl bg-before p-3 font-medium text-ink">{messageOf(error)}</p> : null;
 
 /** Aparece al terminar de cargar; si ya estaba en caché, se muestra sin parpadeo. */
-export function Photo({ src, alt, className = '' }: { src: string | null; alt: string; className?: string }) {
+export function Photo({ src, alt, className = '', fallback }: { src: string | null; alt: string; className?: string; fallback?: ReactNode }) {
   const [loaded, setLoaded] = useState<string | null>(null);
-  if (!src) return <div className={`size-full bg-subtle/60 ${className}`} aria-hidden="true" />;
+  if (!src) return <span className={`grid size-full place-items-center bg-subtle/60 text-muted ${className}`} aria-hidden="true">{fallback}</span>;
   const ready = loaded === src;
   return (
     <span className={`block size-full overflow-hidden ${ready ? 'bg-subtle' : 'skeleton'}`}>
@@ -128,9 +132,4 @@ export const Check = ({ onBrand = false }: { onBrand?: boolean }) => (
   </svg>
 );
 
-export const MenuButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <button type="button" aria-label={label} onClick={onClick}
-    className="press grid size-11 shrink-0 place-items-center rounded-full border border-subtle bg-surface">
-    <svg viewBox="0 0 20 20" className="size-5 fill-ink" aria-hidden="true"><circle cx="4" cy="10" r="1.75" /><circle cx="10" cy="10" r="1.75" /><circle cx="16" cy="10" r="1.75" /></svg>
-  </button>
-);
+export const MenuButton = ({ label, onClick }: { label: string; onClick: () => void }) => <IconButton icon={Ellipsis} label={label} onClick={onClick} />;

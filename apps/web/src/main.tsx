@@ -1,3 +1,4 @@
+import { SearchX } from 'lucide-react';
 import '@fontsource-variable/manrope/wght.css';
 import '@fontsource-variable/quicksand/wght.css';
 import './styles/index.css';
@@ -36,7 +37,7 @@ const router = createBrowserRouter([{ path: '/s/:token', element: page(<PublicSh
     { path: '/etapas/:id', element: <StagePage /> },
     { path: '/etapas/:id/comparar', element: <ComparePage /> },
     { path: '/papelera', element: <TrashPage /> },
-    { path: '*', element: <EmptyState title="Esta página no existe" body="Vuelve al inicio para ver tus obras." /> },
+    { path: '*', element: <EmptyState icon={SearchX} title="Esta página no existe" body="Vuelve al inicio para ver tus obras." /> },
   ],
 }]);
 router.subscribe(syncHistory);

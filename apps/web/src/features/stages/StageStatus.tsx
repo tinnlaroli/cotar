@@ -1,8 +1,9 @@
 import { STAGE_STATUSES, type StageDetail, type StageStatus as Status } from '@cotar/shared';
 import { useMutation } from '@tanstack/react-query';
 import { queryClient } from '../../app/query.ts';
-import { Check } from '../../components/ui.tsx';
+import { STATUS_ICON } from '../../components/icons.tsx';
 import { api, messageOf } from '../../lib/api.ts';
+import { celebrate } from '../../lib/celebrate.ts';
 import { STATUS_LABEL } from '../../lib/format.ts';
 import { stageQuery } from '../../lib/queries.ts';
 import { showToast } from '../../lib/toast.ts';
@@ -33,12 +34,15 @@ export function StageStatus({ stage }: { stage: StageDetail }) {
   return (
     <fieldset className="mb-5 grid grid-cols-3 gap-2">
       <legend className="sr-only">Avance de la etapa</legend>
-      {STAGE_STATUSES.map((s) => (
-        <label key={s} className={`press inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-subtle bg-surface px-2 text-center text-sm leading-tight font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${CHECKED[s]}`}>
-          <input type="radio" name="status" className="sr-only" checked={stage.status === s} onChange={() => change.mutate(s)} />
-          {s === 'DONE' && stage.status === 'DONE' && <Check onBrand />}{STATUS_LABEL[s]}
-        </label>
-      ))}
+      {STAGE_STATUSES.map((s) => {
+        const Icon = STATUS_ICON[s];
+        const on = stage.status === s;
+        return <label key={s} className={`press grid min-h-14 cursor-pointer place-content-center place-items-center gap-0.5 rounded-2xl border border-subtle bg-surface px-2 text-center text-sm leading-tight font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${CHECKED[s]}`}>
+          <input type="radio" name="status" className="sr-only" checked={on}
+            onChange={(e) => { if (s === 'DONE') celebrate(e.target.parentElement); change.mutate(s); }} />
+          <Icon key={on ? 'on' : 'off'} className={on ? 'spin-pop' : ''} />{STATUS_LABEL[s]}
+        </label>;
+      })}
     </fieldset>
   );
 }

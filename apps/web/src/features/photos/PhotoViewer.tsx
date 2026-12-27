@@ -1,4 +1,6 @@
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { IconButton } from '../../components/icons.tsx';
 import { clampView, FIT, resist, swipeStep, zoomAt, type View } from './gestures.ts';
 
 /** Lo mínimo para ver una foto: sirve igual a la app y al enlace público. */
@@ -116,19 +118,19 @@ export function PhotoViewer({ photos, index, total, onIndex, onClose, details, a
     if (e.key === 'ArrowLeft') go(-1);
   };
 
-  const arrow = 'press absolute top-1/2 z-10 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-surface text-2xl text-ink disabled:opacity-0 max-sm:sr-only';
+  const arrow = 'press absolute top-1/2 z-10 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-surface text-ink disabled:opacity-0 max-sm:sr-only';
   return (
     <dialog ref={dialog} aria-label="Foto" onKeyDown={key} onCancel={(e) => { e.preventDefault(); onClose(); }}
       className="viewer m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-ink text-white">
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
           <p className="tabular font-medium" role="status">{index + 1} de {total}</p>
-          <button type="button" className="press min-h-11 rounded-xl px-3 font-semibold focus-visible:outline-white" onClick={onClose}>Cerrar</button>
+          <IconButton icon={X} label="Cerrar" onClick={onClose} className="-mr-2 focus-visible:outline-white" />
         </div>
         <div className="relative min-h-0 flex-1 touch-none overflow-hidden select-none"
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <button type="button" aria-label="Foto anterior" className={`${arrow} left-4`} disabled={!hasPrev} onClick={() => go(-1)}>‹</button>
-          <button type="button" aria-label="Foto siguiente" className={`${arrow} right-4`} disabled={!hasNext} onClick={() => go(1)}>›</button>
+          <button type="button" aria-label="Foto anterior" className={`${arrow} left-4`} disabled={!hasPrev} onClick={() => go(-1)}><ChevronLeft /></button>
+          <button type="button" aria-label="Foto siguiente" className={`${arrow} right-4`} disabled={!hasNext} onClick={() => go(1)}><ChevronRight /></button>
           <div ref={track} className="viewer-track absolute inset-0" style={{ translate: `${-index * 100}% 0` }}>
             {/* Solo la visible y sus vecinas: 300 fotos grandes a la vez agotan la memoria. */}
             {photos.slice(Math.max(0, index - 1), index + 2).map((p) => {

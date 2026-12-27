@@ -1,4 +1,5 @@
 import { PHOTO_TYPES, type publicProject, type PublicPhoto } from '@cotar/shared';
+import { Images, Link2Off } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -6,6 +7,7 @@ import { useParams } from 'react-router';
 import type { z } from 'zod';
 import { Loader } from '../../components/Loader.tsx';
 import { Logo } from '../../components/Logo.tsx';
+import { StatusTag } from '../../components/icons.tsx';
 import { EmptyState, ErrorState, order, Photo } from '../../components/ui.tsx';
 import { ApiError } from '../../lib/api.ts';
 import { formatDateTime, STATUS_LABEL, TYPE_LABEL } from '../../lib/format.ts';
@@ -27,7 +29,7 @@ export default function PublicSharePage() {
       <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-16 sm:px-6">
         {data ? <Project project={data} token={token} />
           : error instanceof ApiError && error.status === 404
-            ? <EmptyState title="Este enlace ya no está disponible" body="Pide uno nuevo a quien te lo compartió." />
+            ? <EmptyState icon={Link2Off} title="Este enlace ya no está disponible" body="Pide uno nuevo a quien te lo compartió." />
             : <ErrorState error={error} onRetry={() => void refetch()} />}
       </main>
     </>
@@ -42,7 +44,7 @@ function Project({ project, token }: { project: Project; token: string }) {
     <>
       <h1 className="text-3xl break-words">{project.name}</h1>
       {project.description && <p className="mt-2 max-w-prose break-words whitespace-pre-line">{project.description}</p>}
-      {!stages.length && <div className="mt-6"><EmptyState title="Todavía no hay fotos" body="Vuelve a abrir este enlace más adelante." /></div>}
+      {!stages.length && <div className="mt-6"><EmptyState icon={Images} title="Todavía no hay fotos" body="Vuelve a abrir este enlace más adelante." /></div>}
       {stages.map((stage, i) => <Stage key={i} stage={stage} token={token} />)}
     </>
   );
@@ -66,7 +68,7 @@ function Stage({ stage, token }: { stage: Project['stages'][number]; token: stri
   return (
     <section ref={section} className="mt-10">
       <h2 className="text-2xl break-words">{stage.name}</h2>
-      <p className="text-muted">{STATUS_LABEL[stage.status]}</p>
+      <p className="text-muted"><StatusTag status={stage.status} label={STATUS_LABEL[stage.status]} /></p>
       {stage.pairs.length > 0 && (
         <ul className="mx-auto mt-5 grid max-w-3xl gap-8">
           {stage.pairs.map((pair) => {

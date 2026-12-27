@@ -10,11 +10,8 @@ const get = (path: string, init: RequestInit = {}) => fetch(base + path, { ...in
 
 console.log('\n  Despertando la app; puede tardar un minuto…\n');
 try {
-  // Una dirección inventada por delante: el servidor no debe creerla.
-  const forged = '203.0.113.9';
-  const health = await get('/api/health', { headers: { 'X-Forwarded-For': forged } });
-  const body = await health.json() as { ok: boolean; ip: string; forwarded: string | null };
-  check(health.ok && body.ok, 'La API responde');
+  const health = await get('/api/health');
+  check(health.ok && (await health.json() as { ok: boolean }).ok, 'La API responde');
   check(health.headers.get('content-security-policy')?.includes("default-src 'none'"), 'Cabeceras de seguridad');
   check(health.headers.get('strict-transport-security'), 'HTTPS obligatorio');
   const home = await get('/');
@@ -26,14 +23,14 @@ try {
   const code = await get('/api/auth/code', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://otro-sitio.example' }, body: '{}' });
   check(code.status === 403, 'Rechaza peticiones de otros sitios');
 
-  // Los límites cuentan por IP: debe ser la de quien visita, no la de un proxy ni la inventada.
-  // Cada proxy agrega al final; quien visita queda justo después de la dirección inventada, si la conservan.
-  const chain = (body.forwarded ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  const at = chain[0] === forged ? 1 : 0;
-  const visitor = chain[at];
-  if (!visitor) check(false, `No se pudo saber qué IP ven los límites; la app ve ${body.ip}`);
-  else check(body.ip === visitor, body.ip === visitor ? 'Los límites distinguen a cada visitante'
-    : `Los límites no ven la IP de quien visita: pon TRUST_PROXY_HOPS=${chain.length - at} en Render`);
+  // Dos direcciones inventadas deben gastar el mismo cupo. Si cada una estrena el suyo, los límites se pueden saltar.
+  // Lo contrario (varias personas en un solo cupo) no se ve desde fuera: lo cubre api.test.ts con la cadena de Render.
+  const left: number[] = [];
+  for (const forged of ['203.0.113.9', '203.0.113.10']) {
+    left.push(Number((await get('/api/health', { headers: { 'X-Forwarded-For': forged } })).headers.get('x-ratelimit-remaining') ?? NaN));
+  }
+  const same = left[1]! < left[0]!;
+  check(same, same ? 'Los límites no aceptan direcciones inventadas' : 'Los límites aceptan direcciones inventadas: baja TRUST_PROXY_HOPS en Render');
 } catch (err) {
   check(false, `No respondió: ${(err as Error).message}`);
 }

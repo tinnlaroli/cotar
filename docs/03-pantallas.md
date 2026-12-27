@@ -225,3 +225,12 @@ El movimiento explica de dónde viene cada cosa; no decora. Dura menos de medio 
 
 - Los nombres `vt-*` de `index.css` solo valen durante una navegación (`html[data-nav]`) y no se repiten en una misma pantalla.
 - Con "reducir movimiento" activado, los mismos cambios ocurren sin desplazamientos. Un navegador sin transiciones cambia de pantalla sin animar.
+
+## Iconos y movimiento
+
+- **Un solo paquete:** [Lucide](https://lucide.dev), por su trazo redondeado y porque solo se descargan los que se usan. El vocabulario está en `components/icons.tsx`; no se mezclan otros.
+- **Solo icono** para lo que se reconoce sin leer: cerrar, regresar, compartir, más opciones, cantidad de fotos y avance. Siempre con nombre para lector de pantalla.
+- **Icono con palabra** para lo principal y lo delicado: agregar foto, guardar, borrar, restaurar, ayuda.
+- **El icono de una obra o etapa sale de su nombre** (`lib/kind.ts`): "Baño" muestra una tina, "Pintura" un rodillo. Si no se reconoce, un martillo.
+- **Movimiento con motivo:** el comparador se mueve solo una vez para enseñar que se arrastra; el confeti aparece al terminar una etapa y con la primera foto; los totales llegan contando. Nada se repite sin fin, salvo una carga o subida en curso.
+- **Con "reducir movimiento" activado** no hay confeti, conteos ni desplazamientos.

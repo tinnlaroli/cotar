@@ -51,7 +51,7 @@ Tu familia no necesita cuenta: ve la obra con el enlace para compartir. Para que
 npm run revisar -- https://TU-DIRECCION.onrender.com
 ```
 
-En Render el valor medido es 3 y ya está en `render.yaml`. Si pide cambiar `TRUST_PROXY_HOPS`, hazlo en Render → **Environment**, guarda y repite. Escribe también el valor en `render.yaml`, o la siguiente sincronización lo regresa.
+En Render el valor medido es 3 y ya está en `render.yaml`. Si `revisar` dice que los límites aceptan direcciones inventadas, baja el valor en `render.yaml`. Si cambias de hosting, vuelve a medirlo: un valor corto junta a varias personas en el mismo límite, y eso no se nota desde fuera.
 
 Luego, en el teléfono: abre la dirección, entra con tu correo, sube una foto, comparte la obra y abre el enlace en otro aparato.
 

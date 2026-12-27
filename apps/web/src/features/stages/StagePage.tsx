@@ -1,9 +1,12 @@
 import { PHOTO_TYPES, type PhotoType, type StageDetail } from '@cotar/shared';
+import { ArrowLeft, ShoppingCart, SquareSplitHorizontal, Trash2 } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { queryClient } from '../../app/query.ts';
 import { Go } from '../../components/Go.tsx';
+import { CountUp } from '../../components/CountUp.tsx';
+import { TYPE_ICON } from '../../components/icons.tsx';
 import { BottomSheet, ErrorState, FormError, MenuButton } from '../../components/ui.tsx';
 import { api } from '../../lib/api.ts';
 import { formatMoney, plural, TYPE_LABEL } from '../../lib/format.ts';
@@ -53,7 +56,7 @@ export function StagePage() {
       <div className="flex items-center justify-between gap-3">
       {projectId ? (
         <Go to={`/proyectos/${projectId}`} back className="btn-text -ml-2" prefetch={() => void queryClient.prefetchQuery(projectQuery(projectId))}>
-          ← <span className="vt-project-title ml-1">{projectName}</span>
+          <ArrowLeft /><span className="vt-project-title">{projectName}</span>
         </Go>
       ) : <div className="skeleton my-2.5 h-6 w-32 rounded-lg" />}
       {stage && <MenuButton label="Opciones de la etapa" onClick={() => setMenu(true)} />}
@@ -77,12 +80,14 @@ export function StagePage() {
       <nav aria-label="Momento de la obra" className="relative mb-5 grid grid-cols-3 rounded-2xl border border-subtle bg-surface p-1">
         <span aria-hidden="true" style={{ translate: `${index * 100}% 0` }}
           className={`tab-pill absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-xl ${PILL[type]}`} />
-        {PHOTO_TYPES.map((t) => (
-          <button key={t} type="button" aria-current={t === type ? 'page' : undefined} onClick={() => select(t)}
-            className={`tabular press relative min-h-11 rounded-xl px-1 font-semibold transition-colors duration-300 ${t !== type ? 'text-muted' : t === 'AFTER' ? 'text-white' : 'text-ink'}`}>
-            {TYPE_LABEL[t]} <span key={stage?.counts[t]} className={stage ? 'pop inline-block' : 'opacity-0'}>{stage?.counts[t] ?? 0}</span>
-          </button>
-        ))}
+        {PHOTO_TYPES.map((t) => {
+          const TypeIcon = TYPE_ICON[t];
+          return <button key={t} type="button" aria-current={t === type ? 'page' : undefined} onClick={() => select(t)}
+            className={`tabular press relative min-h-14 rounded-xl px-1 font-semibold transition-colors duration-300 ${t !== type ? 'text-muted' : t === 'AFTER' ? 'text-white' : 'text-ink'}`}>
+            <TypeIcon key={t === type ? 'on' : 'off'} className={`mx-auto mb-0.5 ${t === type ? 'spin-pop' : ''}`} />
+            <span className="block text-sm">{TYPE_LABEL[t]} <span key={stage?.counts[t]} className={stage ? 'pop inline-block' : 'opacity-0'}>{stage?.counts[t] ?? 0}</span></span>
+          </button>;
+        })}
       </nav>
       <div key={type} className={slide}><PhotoGrid stageId={id} type={type} projectId={projectId} expected={stage?.counts[type]} /></div>
 
@@ -110,19 +115,19 @@ function StageTools({ stage }: { stage: StageDetail }) {
         {first && (
           <span aria-hidden="true" className="absolute inset-0">
             <img src={first.after.thumbUrl} alt="" className="absolute inset-0 size-full object-cover" />
-            <img src={first.before.thumbUrl} alt="" className="absolute inset-0 size-full object-cover [clip-path:inset(0_50%_0_0)]" />
-            <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-surface" />
+            <img src={first.before.thumbUrl} alt="" className="absolute inset-0 size-full peek-before object-cover" />
+            <span className="peek-line absolute inset-y-0 w-0.5 -translate-x-1/2 bg-surface" />
           </span>
         )}
         <span className={first ? 'relative w-fit rounded-lg bg-surface px-2 py-0.5' : ''}>
-          <span className="block font-display font-bold">Comparar</span>
+          <span className="flex items-center gap-1.5 font-display font-bold"><SquareSplitHorizontal />Comparar</span>
           <span className="tabular block text-sm text-muted">{pairs?.length ? plural(pairs.length, 'comparación', 'comparaciones') : 'Antes y después'}</span>
         </span>
       </Go>
       <Go to={`/proyectos/${stage.projectId}/compras?etapa=${stage.id}`} className={card}
         prefetch={() => void queryClient.prefetchQuery(purchasesQuery(stage.projectId))}>
-        {purchases.count > 0 && <span className="tabular block truncate font-display text-lg font-bold">{formatMoney(purchases.totalCents)}</span>}
-        <span className="block font-display font-bold">Compras</span>
+        {purchases.count > 0 && <span className="tabular block truncate font-display text-lg font-bold"><CountUp value={purchases.totalCents} format={formatMoney} /></span>}
+        <span className="flex items-center gap-1.5 font-display font-bold"><ShoppingCart />Compras</span>
         <span className="tabular block text-sm text-muted">{purchases.count ? plural(purchases.count, 'compra', 'compras') : 'Materiales de esta etapa'}</span>
       </Go>
     </div>
@@ -146,7 +151,7 @@ function StageMenu({ stage, onDone }: { stage: StageDetail; onDone: () => void }
       <button type="button" className="btn btn-quiet" onClick={() => void sendToTrash(`/stages/${stage.id}`, `${stage.name} está en la papelera.`, () => {
         setDirection('back');
         return navigate(`/proyectos/${stage.projectId}`, { viewTransition: true });
-      })}>Enviar etapa a la papelera</button>
+      })}><Trash2 />Enviar etapa a la papelera</button>
       <p className="text-sm text-muted">Se van con ella sus fotos, compras y comparaciones. Puedes restaurarla durante 30 días.</p>
     </form>
   );

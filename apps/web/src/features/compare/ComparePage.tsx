@@ -1,4 +1,5 @@
 import { pair as pairSchema, type Photo as PhotoData, type PhotoType } from '@cotar/shared';
+import { ArrowLeft, Camera, ImagePlus, Plus, SquareSplitHorizontal, X } from 'lucide-react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation, useParams } from 'react-router';
@@ -36,30 +37,30 @@ export function ComparePage() {
   });
   return (
     <>
-      <Go to={`/etapas/${id}`} back state={{ name }} className="btn-text -ml-2">← <span className="vt-stage-title ml-1">{name}</span></Go>
+      <Go to={`/etapas/${id}`} back state={{ name }} className="btn-text -ml-2"><ArrowLeft /><span className="vt-stage-title">{name}</span></Go>
       <h1 className="mt-1 mb-5 text-3xl">Comparar</h1>
       {error && !data ? <ErrorState error={error} onRetry={() => void refetch()} />
         : !data ? <CompareSkeleton />
           : !data.items.length ? (
             missing ? (
-              <EmptyState title={missing === 'BEFORE' ? 'Falta una foto del antes' : 'Falta una foto del después'}
+              <EmptyState icon={Camera} title={missing === 'BEFORE' ? 'Falta una foto del antes' : 'Falta una foto del después'}
                 body={missing === 'BEFORE' ? 'Agrega en esta etapa una foto de cómo estaba.' : 'Cuando avances, agrega una foto del mismo lugar y compárala aquí.'}>
                 <Go to={`/etapas/${id}?tab=${missing === 'BEFORE' ? 'antes' : 'despues'}`} back className="btn btn-primary">Ir a las fotos</Go>
               </EmptyState>
-            ) : <EmptyState title="Compara el cambio" body="Elige una foto del antes y otra del después del mismo lugar." />
+            ) : <EmptyState icon={SquareSplitHorizontal} title="Compara el cambio" body="Elige una foto del antes y otra del después del mismo lugar." />
           ) : (
             <ul className="mx-auto grid max-w-3xl gap-10">
               {data.items.map((p, i) => (
                 <li key={p.id} className="rise" style={order(i)}>
                   <BeforeAfterSlider before={p.before} after={p.after} title={p.title} />
-                  <button type="button" className="btn-text -ml-2" disabled={remove.isPending} aria-label={`Quitar comparación ${p.title ?? ''}`} onClick={() => remove.mutate(p.id)}>Quitar comparación</button>
+                  <button type="button" className="btn-text -ml-2" disabled={remove.isPending} aria-label={`Quitar comparación ${p.title ?? ''}`} onClick={() => remove.mutate(p.id)}><X />Quitar</button>
                 </li>
               ))}
             </ul>
           )}
       {stage && !missing && (
         <div className="vt-bar fixed inset-x-0 bottom-0 z-10 border-t border-subtle bg-canvas/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" className="btn btn-primary mx-auto flex w-full max-w-md" onClick={() => setCreating(true)}>Nueva comparación</button>
+          <button type="button" className="btn btn-primary mx-auto flex w-full max-w-md" onClick={() => setCreating(true)}><Plus />Nueva comparación</button>
         </div>
       )}
       {creating && stage && <PairSheet stageId={id} counts={stage.counts} onClosed={() => setCreating(false)} />}
@@ -92,7 +93,7 @@ function PairSheet({ stageId, counts, onClosed }: { stageId: string; counts: Rec
               className={`press relative aspect-[4/3] overflow-hidden rounded-xl border-2 bg-canvas ${side === s ? 'border-brand' : 'border-subtle'}`}>
               {picked[s] && <span key={picked[s].id} className="pop absolute inset-0"><Photo src={picked[s].thumbUrl} alt="" /></span>}
               <span className={`absolute top-2 left-2 rounded-md px-2 py-0.5 text-sm font-semibold ${s === 'before' ? 'bg-before' : 'bg-surface'}`}>{s === 'before' ? 'Antes' : 'Después'}</span>
-              {!picked[s] && <span className="text-sm text-muted">Elige abajo</span>}
+              {!picked[s] && <span className="grid place-items-center gap-1 text-sm text-muted"><ImagePlus className="size-6" />Elige abajo</span>}
             </button>
           ))}
         </div>
@@ -111,7 +112,7 @@ function PairSheet({ stageId, counts, onClosed }: { stageId: string; counts: Rec
           <input className="field" maxLength={120} placeholder="Azotea, lado norte" value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <FormError error={create.error} />
-        <button type="button" className="btn btn-primary sticky bottom-0" disabled={!picked.before || !picked.after || create.isPending} onClick={() => create.mutate()}>Comparar</button>
+        <button type="button" className="btn btn-primary sticky bottom-0" disabled={!picked.before || !picked.after || create.isPending} onClick={() => create.mutate()}><SquareSplitHorizontal />Comparar</button>
       </div>
     </BottomSheet>
   );

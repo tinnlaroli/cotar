@@ -1,6 +1,8 @@
 import { PHOTO_TYPES, photo as photoSchema, type Photo } from '@cotar/shared';
+import { LockKeyhole } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { TYPE_ICON } from '../../components/icons.tsx';
 import { BottomSheet, FormError } from '../../components/ui.tsx';
 import { api } from '../../lib/api.ts';
 import { SOURCE_LABEL, toInputValue, TYPE_LABEL } from '../../lib/format.ts';
@@ -47,11 +49,12 @@ export function EditPhotoSheet({ photo, projectId, onClosed }: { photo: Photo; p
         {!valid && <p role="alert" className="text-sm font-medium">La fecha debe estar entre 1990 y hoy.</p>}
         <fieldset className="grid grid-cols-3 gap-2">
           <legend className="mb-2 font-medium">¿De cuándo es la foto?</legend>
-          {PHOTO_TYPES.map((t) => (
-            <label key={t} className="press grid min-h-11 cursor-pointer place-items-center rounded-xl border border-subtle font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-              <input type="radio" name="photo-type" className="sr-only" checked={t === type} onChange={() => setType(t)} />{TYPE_LABEL[t]}
-            </label>
-          ))}
+          {PHOTO_TYPES.map((t) => {
+            const TypeIcon = TYPE_ICON[t];
+            return <label key={t} className="press grid min-h-16 cursor-pointer place-content-center place-items-center gap-0.5 rounded-xl border border-subtle font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+              <input type="radio" name="photo-type" className="sr-only" checked={t === type} onChange={() => setType(t)} /><TypeIcon />{TYPE_LABEL[t]}
+            </label>;
+          })}
         </fieldset>
         {stages.length > 1 && (
           <label className="grid gap-1.5 font-medium">Etapa
@@ -60,7 +63,7 @@ export function EditPhotoSheet({ photo, projectId, onClosed }: { photo: Photo; p
         )}
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input type="checkbox" className="size-5 accent-brand" checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} />
-          <span><span className="font-medium">Privada</span><span className="block text-sm text-muted">No aparecerá cuando compartas la obra.</span></span>
+          <span><span className="flex items-center gap-1.5 font-medium"><LockKeyhole className="size-4" />Privada</span><span className="block text-sm text-muted">No aparecerá cuando compartas la obra.</span></span>
         </label>
         <FormError error={save.error} />
         <button className="btn btn-primary" disabled={save.isPending || !valid || !Object.keys(changes).length}>Guardar</button>

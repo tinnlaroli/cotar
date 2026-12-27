@@ -1,4 +1,5 @@
 import type { StageDetail } from '@cotar/shared';
+import { NotebookPen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { queryClient } from '../../app/query.ts';
 import { Check } from '../../components/ui.tsx';
@@ -36,7 +37,7 @@ export function StageNotes({ stage }: { stage: StageDetail }) {
   return (
     <div className="mb-6">
       <div className="mb-1.5 flex min-h-6 items-center justify-between gap-3">
-        <label htmlFor="notes" className="font-medium">Notas</label>
+        <label htmlFor="notes" className="flex items-center gap-1.5 font-medium"><NotebookPen />Notas</label>
         <span role="status" className="text-sm text-muted">
           {state === 'saving' && 'Guardando…'}
           {state === 'saved' && <span className="swap inline-block"><Check /> Guardado</span>}

@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { queryClient } from '../../app/query.ts';
@@ -36,7 +37,7 @@ export function DownloadSheet({ projectId }: { projectId: string }) {
         : chosen.bytes > 200e6 && <p className="text-sm text-muted">Pesa bastante: usa Wi-Fi, o descarga una etapa a la vez.</p>}
       {started
         ? <p role="status" className="rise min-h-12 content-center text-center font-semibold">La descarga empezó. No cierres Cotar hasta que termine.</p>
-        : data.exportsLeft > 0 && chosen.photos > 0 && <a className="btn btn-primary" href={href} download onClick={() => setStarted(true)}>Descargar {size(chosen)}</a>}
+        : data.exportsLeft > 0 && chosen.photos > 0 && <a className="btn btn-primary" href={href} download onClick={() => setStarted(true)}><Download />Descargar {size(chosen)}</a>}
       {!chosen.photos && <p className="font-medium">Todavía no hay fotos que descargar.</p>}
     </div>
   );

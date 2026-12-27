@@ -1,3 +1,4 @@
+import { CircleQuestionMark } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '../components/Logo.tsx';
@@ -14,7 +15,7 @@ export function Header({ user }: { user: { name: string; email: string } }) {
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2 sm:px-6">
         <Link to="/" viewTransition onClick={() => setDirection('back')} className="flex min-h-11 items-center"><Logo className="h-9 w-auto" /></Link>
         <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setHelp(true)} className="btn-text">Ayuda</button>
+        <button type="button" onClick={() => setHelp(true)} className="btn-text"><CircleQuestionMark />Ayuda</button>
         <button type="button" onClick={() => setOpen(true)} aria-label="Tu cuenta"
           className="press grid size-11 place-items-center rounded-full border border-subtle bg-surface font-display font-bold">
           {user.name.charAt(0).toUpperCase()}

@@ -15,7 +15,7 @@ App web para archivar, organizar y comparar las fotos de una remodelación o con
 
 <br/>
 
-<img src="docs/img/pantallas.png" alt="Cuatro pantallas de Cotar: una obra, el enlace público con el comparador, una foto y el panel para compartir" width="100%" />
+<img src="docs/img/pantallas.png" alt="Cuatro pantallas de Cotar con una obra de ejemplo: la guía inicial, la obra con sus etapas, el comparador y las compras" width="100%" />
 
 </div>
 
@@ -122,7 +122,7 @@ El modelo de amenazas y los controles, junto con lo que falta verificar, están 
 
 ## Documentación
 
-- [Contexto y decisiones](docs/00-contexto.md)
+- [Contexto del producto](docs/00-contexto.md)
 - [Arquitectura y API](docs/02-arquitectura-y-api.md)
 - [Pantallas y componentes](docs/03-pantallas.md)
 - [Seguridad](docs/04-seguridad.md)

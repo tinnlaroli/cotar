@@ -1,4 +1,5 @@
 import { createUploadsResponse, purchase as purchaseSchema, type Purchase, type PurchaseInput } from '@cotar/shared';
+import { Receipt, Trash2 } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BottomSheet, FormError } from '../../components/ui.tsx';
@@ -112,7 +113,7 @@ export function PurchaseSheet({ purchase, stages, defaultStageId, onClosed }: {
         )}
         <div>
           {preview && <img key={preview} src={preview} alt="Foto de la compra" className="rise mb-3 max-h-72 w-full rounded-xl bg-canvas object-contain" />}
-          <button type="button" className="btn btn-quiet w-full" onClick={() => input.current?.click()}>{preview ? 'Cambiar foto' : 'Agregar foto del material o recibo'}</button>
+          <button type="button" className="btn btn-quiet w-full" onClick={() => input.current?.click()}><Receipt />{preview ? 'Cambiar foto' : 'Agregar foto del material o recibo'}</button>
           <input ref={input} type="file" hidden accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto de la compra"
             onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
           {imageError && <p role="alert" className="mt-2 text-sm font-medium">{imageError}</p>}
@@ -122,7 +123,7 @@ export function PurchaseSheet({ purchase, stages, defaultStageId, onClosed }: {
           {save.isPending ? (image ? 'Guardando y subiendo foto…' : 'Guardando…') : 'Guardar'}
         </button>
         {purchase && <button type="button" className="btn btn-quiet" disabled={save.isPending}
-          onClick={() => void sendToTrash(`/purchases/${purchase.id}`, 'Compra en la papelera.', () => setOpen(false))}>Enviar a la papelera</button>}
+          onClick={() => void sendToTrash(`/purchases/${purchase.id}`, 'Compra en la papelera.', () => setOpen(false))}><Trash2 />Enviar a la papelera</button>}
       </form>
     </BottomSheet>
   );

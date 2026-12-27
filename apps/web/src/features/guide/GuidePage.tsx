@@ -1,10 +1,13 @@
 import { projectSummary } from '@cotar/shared';
+import { ArrowLeft, ArrowRight, Pencil } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { queryClient } from '../../app/query.ts';
-import { Check, FormError, Progress } from '../../components/ui.tsx';
+import { KindIcon } from '../../components/icons.tsx';
+import { Check, FormError, order, Progress } from '../../components/ui.tsx';
 import { api } from '../../lib/api.ts';
+import { celebrate } from '../../lib/celebrate.ts';
 import { markGuideSeen } from '../../lib/device.ts';
 import { setDirection } from '../../lib/motion.ts';
 import { meQuery, projectQuery } from '../../lib/queries.ts';
@@ -73,7 +76,7 @@ export function GuidePage() {
   return (
     <div className="mx-auto max-w-md">
       <div className="flex min-h-11 items-center justify-between gap-3">
-        {number > 1 ? <button type="button" className="btn-text -ml-2" onClick={() => { setDirection('back'); void navigate(-1); }}>← Atrás</button> : <span />}
+        {number > 1 ? <button type="button" className="btn-text -ml-2" onClick={() => { setDirection('back'); void navigate(-1); }}><ArrowLeft />Atrás</button> : <span />}
         {number < 3 && <button type="button" className="btn-text -mr-2" onClick={() => go('/')}>Saltar guía</button>}
       </div>
       <p className="tabular mt-2 mb-2 text-muted">Paso {number} de 3</p>
@@ -123,7 +126,7 @@ function Choices({ options, value, other, placeholder, onChoose }: {
   const custom = !!value && !options.includes(value);
   const [writing, setWriting] = useState(custom);
   const [text, setText] = useState(custom ? value : '');
-  const button = 'press min-h-16 min-w-0 rounded-2xl border px-1 text-lg font-semibold';
+  const button = 'press rise grid min-h-21 min-w-0 place-content-center place-items-center gap-1 rounded-2xl border px-1 text-lg font-semibold';
   const look = (on: boolean) => (on ? 'border-brand bg-brand text-white' : 'border-subtle bg-surface hover:border-muted');
   // El campo ocupa el lugar de las opciones: con el teclado abierto, "Continuar" sigue a la vista.
   if (writing) {
@@ -138,9 +141,9 @@ function Choices({ options, value, other, placeholder, onChoose }: {
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {options.map((o) => <button key={o} type="button" aria-pressed={o === value} className={`${button} ${look(o === value)}`} onClick={() => onChoose(o)}>{o}</button>)}
-      <button type="button" className={`${button} col-span-2 ${look(custom)}`} onClick={() => setWriting(true)}>{other}</button>
+    <div className="draw grid grid-cols-2 gap-3">
+      {options.map((o, i) => <button key={o} type="button" aria-pressed={o === value} className={`${button} ${look(o === value)}`} style={order(i)} onClick={() => onChoose(o)}><KindIcon name={o} className="size-7" />{o}</button>)}
+      <button type="button" className={`${button} col-span-2 min-h-14! grid-flow-col gap-2! ${look(custom)}`} style={order(options.length)} onClick={() => setWriting(true)}><Pencil />{other}</button>
     </div>
   );
 }
@@ -150,6 +153,7 @@ function Finished({ created, heading, onOpen }: { created: Created; heading: Hea
   const photo = items.at(-1);
   const saving = !!photo && isActive(photo);
   const saved = photo?.state === 'done';
+  useEffect(() => { if (saved) celebrate(heading.current); }, [saved]);
   return (
     <div className="mx-auto max-w-md pt-4 text-center">
       {photo && <img src={photo.previewUrl} alt="Tu primera foto" className="rise mx-auto aspect-[4/3] w-full rounded-2xl bg-subtle object-cover" />}
@@ -161,7 +165,7 @@ function Finished({ created, heading, onOpen }: { created: Created; heading: Hea
         {saved ? `Está en ${created.place} · ${created.part}. Para agregar más, toca “Agregar foto” en el inicio.`
           : saving ? 'Mantén Cotar abierta hasta que termine.' : 'Revisa el aviso de abajo para intentarlo otra vez.'}
       </p>
-      <button type="button" className="btn btn-primary mt-6 w-full" onClick={onOpen}>Ver mi obra</button>
+      <button type="button" className="btn btn-primary mt-6 w-full" onClick={onOpen}>Ver mi obra<ArrowRight /></button>
     </div>
   );
 }

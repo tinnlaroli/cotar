@@ -1,7 +1,9 @@
 import { sessionResponse } from '@cotar/shared';
+import { LogIn, Mail } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { queryClient } from '../../app/query.ts';
+import { BeforeAfterScene } from '../../components/BeforeAfterScene.tsx';
 import { Logo } from '../../components/Logo.tsx';
 import { FormError } from '../../components/ui.tsx';
 import { api, ApiError } from '../../lib/api.ts';
@@ -28,8 +30,9 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
       <Logo className="logo-in -ml-1 h-16 w-auto self-start" />
+      {step === 'email' && <BeforeAfterScene className="rise mt-6" />}
       <div key={`${step}${askName}`} className="step">
-      <h1 className="mt-8 text-3xl leading-tight">
+      <h1 className="mt-6 text-3xl leading-tight">
         {step === 'email' ? 'Las fotos de tu obra, en orden.' : askName ? '¿Cómo te llamas?' : 'Escribe tu código'}
       </h1>
       <p className="mt-2 text-muted">
@@ -59,7 +62,7 @@ export function LoginPage() {
         )}
         <FormError error={send.error ?? (nameNeeded ? null : verify.error)} />
         <button className="btn btn-primary" disabled={send.isPending || verify.isPending}>
-          {step === 'email' ? 'Enviar código' : askName ? 'Crear cuenta' : 'Entrar'}
+          {step === 'email' ? <><Mail />Enviar código</> : askName ? 'Crear cuenta' : <><LogIn />Entrar</>}
         </button>
       </form>
       </div>

@@ -1,9 +1,10 @@
 import { shareResponse } from '@cotar/shared';
+import { Copy, Eye, Link, Power, RefreshCw, Send } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { z } from 'zod';
 import { queryClient } from '../../app/query.ts';
-import { ErrorState, FormError } from '../../components/ui.tsx';
+import { Check, ErrorState, FormError } from '../../components/ui.tsx';
 import { api } from '../../lib/api.ts';
 import { formatDateTime, plural } from '../../lib/format.ts';
 import { shareQuery } from '../../lib/queries.ts';
@@ -42,7 +43,7 @@ export function ShareSheet({ projectId }: { projectId: string }) {
       <div className="grid gap-4">
         <p>Crea un enlace de solo lectura. Quien lo tenga podrá ver la obra sin cuenta, y puedes apagarlo cuando quieras.</p>
         {what}{failure}
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => update.mutate({ enabled: true })}>Activar enlace</button>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => update.mutate({ enabled: true })}><Link />Activar enlace</button>
       </div>
     );
   }
@@ -57,10 +58,10 @@ export function ShareSheet({ projectId }: { projectId: string }) {
         <input className="field" readOnly value={share.url} onFocus={(e) => e.target.select()} />
       </label>
       <div className="flex gap-3">
-        <button type="button" className="btn btn-primary flex-1" onClick={() => void copy()}><span role="status">{copied ? '✓ Copiado' : 'Copiar enlace'}</span></button>
+        <button type="button" className="btn btn-primary flex-1 px-3" onClick={() => void copy()}>{copied ? <Check onBrand /> : <Copy />}<span role="status">{copied ? 'Copiado' : 'Copiar'}</span></button>
         {'share' in navigator && (
           // Cancelar el panel del sistema rechaza la promesa: no es un error.
-          <button type="button" className="btn btn-quiet flex-1" onClick={() => void navigator.share({ url: share.url }).catch(() => {})}>Enviar</button>
+          <button type="button" className="btn btn-quiet flex-1" onClick={() => void navigator.share({ url: share.url }).catch(() => {})}><Send />Enviar</button>
         )}
       </div>
       <label className="grid gap-1.5 font-medium">Caduca
@@ -71,7 +72,7 @@ export function ShareSheet({ projectId }: { projectId: string }) {
         </select>
       </label>
       {failure}
-      <a className="btn btn-quiet" href={share.url} target="_blank" rel="noreferrer">Ver como invitado</a>
+      <a className="btn btn-quiet" href={share.url} target="_blank" rel="noreferrer"><Eye />Ver como invitado</a>
       {confirming ? (
         <div className="rise grid gap-3 rounded-xl border border-subtle p-3">
           <p className="font-medium">El enlace anterior dejará de funcionar para quienes ya lo tienen.</p>
@@ -80,8 +81,8 @@ export function ShareSheet({ projectId }: { projectId: string }) {
             <button type="button" className="btn btn-primary flex-1" disabled={busy} onClick={() => rotate.mutate()}>Cambiar</button>
           </div>
         </div>
-      ) : <button type="button" className="btn btn-quiet" onClick={() => setConfirming(true)}>Cambiar por uno nuevo</button>}
-      <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => update.mutate({ enabled: false })}>Apagar enlace</button>
+      ) : <button type="button" className="btn btn-quiet" onClick={() => setConfirming(true)}><RefreshCw />Cambiar por uno nuevo</button>}
+      <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => update.mutate({ enabled: false })}><Power />Apagar enlace</button>
     </div>
   );
 }

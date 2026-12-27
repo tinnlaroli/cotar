@@ -1,7 +1,9 @@
 import { originalResponse, photo as photoSchema, type PhotoType } from '@cotar/shared';
+import { CloudCheck, Download, LockKeyhole, Pencil, Star, Trash2 } from 'lucide-react';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { TYPE_ICON } from '../../components/icons.tsx';
 import { PhotosSkeleton } from '../../components/skeletons.tsx';
 import { EmptyState, ErrorState, order, Photo } from '../../components/ui.tsx';
 import { api, messageOf } from '../../lib/api.ts';
@@ -56,14 +58,14 @@ export function PhotoGrid({ stageId, type, projectId, expected }: {
 
   if (query.isPending) return <PhotosSkeleton count={expected} />;
   if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  if (!photos.length) return <EmptyState title={EMPTY[type][0]} body={EMPTY[type][1]} />;
+  if (!photos.length) return <EmptyState icon={TYPE_ICON[type]} title={EMPTY[type][0]} body={EMPTY[type][1]} />;
 
   const show = (id: string) => { flushSync(() => setActiveId(id)); morph(() => setOpen(true)); };
   const close = () => {
     thumb()?.scrollIntoView({ block: 'nearest' });
     morph(() => setOpen(false));
   };
-  const action = 'press min-h-11 flex-1 rounded-xl border border-white/30 px-2 font-semibold focus-visible:outline-white disabled:opacity-50';
+  const action = 'press grid min-h-15 min-w-0 flex-1 place-content-center place-items-center gap-1 rounded-xl border border-white/30 px-1 text-xs font-semibold focus-visible:outline-white disabled:opacity-50';
   return (
     <>
       <ul ref={grid} className="photo-grid">
@@ -74,8 +76,8 @@ export function PhotoGrid({ stageId, type, projectId, expected }: {
               <Photo src={p.thumbUrl} alt={p.caption || `${TYPE_LABEL[p.type]}, ${formatDateTime(p.takenAt)}`} className="card-photo" />
               {(p.isFeatured || p.isPrivate) && (
                 <span className="absolute bottom-1.5 left-1.5 flex gap-1 text-xs font-semibold text-ink">
-                  {p.isFeatured && <span className="pop rounded-md bg-selected px-1.5 py-0.5"><span aria-hidden="true">★</span><span className="sr-only">Destacada</span></span>}
-                  {p.isPrivate && <span className="pop rounded-md bg-surface px-1.5 py-0.5">Privada</span>}
+                  {p.isFeatured && <span className="pop rounded-md bg-selected p-1"><Star className="size-3.5 fill-current" /><span className="sr-only">Destacada</span></span>}
+                  {p.isPrivate && <span className="pop rounded-md bg-surface p-1"><LockKeyhole className="size-3.5" /><span className="sr-only">Privada</span></span>}
                 </span>
               )}
             </button>
@@ -94,17 +96,16 @@ export function PhotoGrid({ stageId, type, projectId, expected }: {
           onIndex={(i) => setActiveId(photos[i]!.id)} onClose={close} details={(
             <>
               <p>{formatDateTime(active.takenAt)} · {SOURCE_LABEL[active.takenAtSource]}{active.isPrivate && ' · Privada'}</p>
-              <p>✓ {active.isOriginal ? 'Guardada' : 'Guardada en tamaño reducido'} el {formatDateTime(active.uploadedAt)}{active.hasSecondCopy && ' · con segunda copia'}</p>
-              <button type="button" disabled={download.isPending} onClick={() => download.mutate()}
-                className="press min-h-11 font-semibold text-white underline underline-offset-4 focus-visible:outline-white">Descargar {active.isOriginal ? 'original' : 'foto'}</button>
+              <p className="flex items-start gap-1"><CloudCheck className="mt-0.5 size-4" /><span>{active.isOriginal ? 'Guardada' : 'Guardada en tamaño reducido'} el {formatDateTime(active.uploadedAt)}{active.hasSecondCopy && ' · con segunda copia'}</span></p>
             </>
           )} actions={(
             <>
               <button type="button" aria-pressed={active.isFeatured} disabled={feature.isPending} onClick={() => feature.mutate()}
-                className={`${action} ${active.isFeatured ? 'border-selected! bg-selected text-ink' : ''}`}>{active.isFeatured ? '★ Destacada' : 'Destacar'}</button>
-              <button type="button" className={action} onClick={() => setEditing(true)}>Editar</button>
+                className={`${action} ${active.isFeatured ? 'border-selected! bg-selected text-ink' : ''}`}><Star key={String(active.isFeatured)} className={active.isFeatured ? 'spin-pop fill-current' : ''} />{active.isFeatured ? 'Destacada' : 'Destacar'}</button>
+              <button type="button" className={action} onClick={() => setEditing(true)}><Pencil />Editar</button>
+              <button type="button" className={action} aria-label={active.isOriginal ? 'Descargar original' : 'Descargar foto'} disabled={download.isPending} onClick={() => download.mutate()}><Download />Descargar</button>
               {/* Se cierra el visor para que "Deshacer" quede a la vista. */}
-              <button type="button" className={action} onClick={() => void sendToTrash(`/photos/${active.id}`, 'Foto en la papelera.', close)}>Borrar</button>
+              <button type="button" className={action} onClick={() => void sendToTrash(`/photos/${active.id}`, 'Foto en la papelera.', close)}><Trash2 />Borrar</button>
             </>
           )} />
       )}
