@@ -14,8 +14,8 @@ services:
     envVars:
       - { key: NODE_ENV, value: production }
       - { key: HOST, value: 0.0.0.0 }
-      # Valor prudente: `npm run revisar` dice si hay que ajustarlo. De más, permitiría falsificar la IP.
-      - { key: TRUST_PROXY_HOPS, value: "1" }
+      # Medido en Render: dos proxies de Cloudflare y uno interno. `npm run revisar` avisa si cambia. De más, permitiría falsificar la IP.
+      - { key: TRUST_PROXY_HOPS, value: "3" }
       - { key: CLOUDINARY_PREFIX, value: cotar-prod }
       - { key: MAX_UPLOAD_BYTES, value: "10000000" }
       - { key: MAIL_FROM, value: "Cotar <onboarding@resend.dev>" }

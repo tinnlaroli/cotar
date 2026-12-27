@@ -8,7 +8,7 @@ const schema = z.object({
   HOST: z.string().default('127.0.0.1'),
   /** Origen exacto de la web; toda petición que modifica datos debe venir de aquí. */
   APP_ORIGIN: z.url(),
-  /** Proxies de confianza delante de la API (Render: 1). Define qué IP cuenta para los límites. */
+  /** Proxies de confianza delante de la API (Render: 3). Define qué IP cuenta para los límites. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   DATABASE_URL_APP: z.string().min(1),
   DATABASE_URL_PUBLIC: z.string().min(1),
@@ -37,6 +37,10 @@ const schema = z.object({
   need(c.MAIL_FROM, 'MAIL_FROM', 'es obligatorio en producción');
   need(c.ALLOWED_EMAILS.length > 0 || c.OPEN_SIGNUP, 'ALLOWED_EMAILS',
     'define quién puede entrar, o usa OPEN_SIGNUP=true a propósito');
+  // Con otro usuario (el dueño de la base, por ejemplo) todo funcionaría, pero sin el aislamiento por cuenta.
+  for (const [key, role] of [['DATABASE_URL_APP', 'cotar_app'], ['DATABASE_URL_PUBLIC', 'cotar_public'], ['DATABASE_URL_SYSTEM', 'cotar_system']] as const) {
+    need(URL.canParse(c[key]) && new URL(c[key]).username === role, key, `debe entrar como ${role}; copia la de .env.produccion`);
+  }
 });
 
 export type Config = z.infer<typeof schema>;

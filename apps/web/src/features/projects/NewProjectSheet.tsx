@@ -8,7 +8,7 @@ import { api } from '../../lib/api.ts';
 import { setDirection } from '../../lib/motion.ts';
 
 export function NewProjectSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return <BottomSheet open={open} onClose={onClose} title="Nuevo proyecto"><NewProjectForm /></BottomSheet>;
+  return <BottomSheet open={open} onClose={onClose} title="Nueva obra"><NewProjectForm /></BottomSheet>;
 }
 
 function NewProjectForm() {
@@ -53,7 +53,8 @@ function NewProjectForm() {
         <input className="field" maxLength={300} value={location} onChange={(e) => setLocation(e.target.value)} />
       </label>
       <fieldset>
-        <legend className="mb-2 font-medium">Etapas</legend>
+        <legend className="font-medium">Etapas</legend>
+        <p className="mb-2 text-sm text-muted">Las partes de la obra. Cada una guarda sus propias fotos.</p>
         <div className="flex flex-wrap gap-2">
           {options.map((stage) => (
             <label key={stage} className="press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-subtle px-3 font-medium has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
@@ -69,7 +70,7 @@ function NewProjectForm() {
         </div>
       </fieldset>
       <FormError error={create.error} />
-      <button className="btn btn-primary" disabled={create.isPending}>Crear proyecto</button>
+      <button className="btn btn-primary" disabled={create.isPending}>Crear obra</button>
     </form>
   );
 }

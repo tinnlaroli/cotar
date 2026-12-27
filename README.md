@@ -27,7 +27,8 @@ Las fotos de una obra terminan mezcladas en el carrete y en chats, sin fecha con
 
 | | |
 |---|---|
-| **Obras y etapas** | Avance, notas y fotos de Antes, Proceso y Después |
+| **Obras y etapas** | Avance, notas y fotos de Antes, Durante y Después |
+| **Guía inicial** | Tres preguntas hasta guardar la primera foto, y ayuda ilustrada en cada pantalla |
 | **Comparador** | Deslizador entre dos fotos, con dedo, ratón o teclado |
 | **Respaldo comprobado** | El ✓ aparece solo cuando el servidor verificó el archivo en la nube |
 | **Fechas honestas** | Distingue la fecha de la cámara, la del archivo y la editada a mano |
@@ -39,7 +40,7 @@ Las fotos de una obra terminan mezcladas en el carrete y en chats, sin fecha con
 | **Instalable** | Se agrega al teléfono como app y avisa cuando hay versión nueva |
 | **Papelera** | 30 días para recuperar fotos, compras, etapas u obras completas |
 
-**Estado:** el MVP (Sprints 1 a 3) está construido y probado en local. Todavía no está publicada ni probada en teléfonos reales. El detalle está en el [plan](docs/05-plan.md).
+**Estado:** el MVP (Sprints 1 a 3) está construido, probado en local y publicado. Falta probarlo a fondo en teléfonos reales. El detalle está en el [plan](docs/05-plan.md).
 
 ## Arquitectura
 
@@ -130,4 +131,4 @@ El modelo de amenazas y los controles, junto con lo que falta verificar, están 
 
 ## Licencia
 
-Repositorio privado. Todos los derechos reservados.
+Código público para consulta. Todos los derechos reservados.

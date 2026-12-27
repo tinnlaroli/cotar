@@ -9,7 +9,7 @@ import { AppError, notFound } from '../errors.ts';
 import { imageExtension, zip, type ZipFile } from '../lib/zip.ts';
 
 const EXPORTS_PER_DAY = 10;
-const FOLDER = { BEFORE: 'Antes', PROGRESS: 'Proceso', AFTER: 'Después' };
+const FOLDER = { BEFORE: 'Antes', PROGRESS: 'Durante', AFTER: 'Después' };
 const SOURCE = { EXIF: 'Cámara', FILE: 'Archivo', UPLOAD: 'Subida', MANUAL: 'Editada' };
 
 /** Nombre válido en Windows, macOS y Android, y sin rutas que salgan de la carpeta. */

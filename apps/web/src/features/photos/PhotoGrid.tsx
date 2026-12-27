@@ -15,7 +15,7 @@ import { PhotoViewer } from './PhotoViewer.tsx';
 
 const EMPTY: Record<PhotoType, [string, string]> = {
   BEFORE: ['Aún no hay fotos del antes', 'Tómalas antes de empezar. Después ya no se podrá.'],
-  PROGRESS: ['Aún no hay fotos del proceso', 'Registra lo que quedará tapado: tuberías, cables, impermeabilizante.'],
+  PROGRESS: ['Aún no hay fotos de durante la obra', 'Registra lo que quedará tapado: tuberías, cables, impermeabilizante.'],
   AFTER: ['Aún no hay fotos del después', 'Intenta repetir el mismo ángulo de tus fotos del antes.'],
 };
 
@@ -94,7 +94,7 @@ export function PhotoGrid({ stageId, type, projectId, expected }: {
           onIndex={(i) => setActiveId(photos[i]!.id)} onClose={close} details={(
             <>
               <p>{formatDateTime(active.takenAt)} · {SOURCE_LABEL[active.takenAtSource]}{active.isPrivate && ' · Privada'}</p>
-              <p>✓ {active.isOriginal ? 'Respaldada' : 'Respaldada en tamaño reducido'} el {formatDateTime(active.uploadedAt)}{active.hasSecondCopy && ' · con segunda copia'}</p>
+              <p>✓ {active.isOriginal ? 'Guardada' : 'Guardada en tamaño reducido'} el {formatDateTime(active.uploadedAt)}{active.hasSecondCopy && ' · con segunda copia'}</p>
               <button type="button" disabled={download.isPending} onClick={() => download.mutate()}
                 className="press min-h-11 font-semibold text-white underline underline-offset-4 focus-visible:outline-white">Descargar {active.isOriginal ? 'original' : 'foto'}</button>
             </>

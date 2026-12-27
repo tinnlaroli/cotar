@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { Check, Progress } from '../../components/ui.tsx';
 import { showToast } from '../../lib/toast.ts';
 import { restore } from '../../lib/trash.ts';
@@ -6,15 +7,15 @@ import { plural } from '../../lib/format.ts';
 import { isActive, type UploadItem } from './queue.ts';
 import { uploads, useUploads } from './uploads.ts';
 
-/** Único lugar que decide el texto de respaldo. */
+/** Único lugar que decide el texto de cada subida. */
 function backupText(i: UploadItem): string {
   switch (i.state) {
     case 'waiting': return 'En espera';
     case 'uploading': return `Subiendo ${Math.round(i.progress * 100)} %`;
-    case 'verifying': return 'Verificando';
-    case 'done': return i.isOriginal ? 'Respaldada' : 'Respaldada en tamaño reducido';
+    case 'verifying': return 'Comprobando que llegó bien';
+    case 'done': return `Guardada en ${i.stageName}${i.isOriginal ? '' : ', en tamaño reducido'}`;
     case 'duplicate': return i.duplicate?.inTrash
-      ? `Está en la papelera de ${i.duplicate.stageName} y se borrará. No cuenta como respaldo.`
+      ? `Está en la papelera de ${i.duplicate.stageName} y se borrará. No cuenta como guardada.`
       : `Ya está en ${i.duplicate?.stageName}`;
     case 'error': return `No se subió. ${i.error ?? ''}`;
   }
@@ -34,13 +35,15 @@ export function UploadTray() {
   const items = useUploads();
   const [open, setOpen] = useState(true);
   const [leaving, setLeaving] = useState(false);
-  if (!items.length) return null;
+  // La guía cuenta el avance en su propia pantalla; aquí solo aparece si algo falló.
+  const guided = useLocation().pathname === '/empezar';
+  if (!items.length || (guided && items.every((i) => isActive(i) || i.state === 'done'))) return null;
   const active = items.filter(isActive).length;
   const done = items.filter((i) => i.state === 'done').length;
   const attention = items.length - active - done;
-  const title = active ? `Subiendo: ${done} de ${items.length} respaldadas`
+  const title = active ? items.length === 1 ? 'Guardando tu foto' : `Guardando: ${done} de ${items.length} listas`
     : attention ? `${plural(attention, 'foto necesita', 'fotos necesitan')} tu atención`
-      : plural(done, 'foto respaldada', 'fotos respaldadas');
+      : done === 1 ? 'Tu foto ya está guardada' : `Tus ${done} fotos ya están guardadas`;
   return (
     <section aria-label="Subida de fotos" className={`${leaving ? 'tray-out' : 'tray-in'} vt-tray fixed inset-x-3 bottom-24 z-20 mx-auto max-w-md rounded-2xl border border-subtle bg-surface shadow-lg`}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) { setLeaving(false); uploads.clearDone(); } }}>

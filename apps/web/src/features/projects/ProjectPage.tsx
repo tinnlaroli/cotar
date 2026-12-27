@@ -1,5 +1,4 @@
-import type { projectDetail } from '@cotar/shared';
-import { stageSummary } from '@cotar/shared';
+import type { projectDetail, stageSummary } from '@cotar/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useViewTransitionState } from 'react-router';
@@ -13,7 +12,9 @@ import { formatMoney, plural, STATUS_LABEL } from '../../lib/format.ts';
 import { setDirection } from '../../lib/motion.ts';
 import { photosQuery, projectQuery, projectsQuery, purchasesQuery, stageQuery } from '../../lib/queries.ts';
 import { refresh, sendToTrash } from '../../lib/trash.ts';
+import { AddPhotoBar } from '../add-photo/AddPhotoBar.tsx';
 import { ShareSheet } from '../share/ShareSheet.tsx';
+import { NewStageForm } from '../stages/NewStageForm.tsx';
 import { DownloadSheet } from './DownloadSheet.tsx';
 
 export function ProjectPage() {
@@ -34,11 +35,11 @@ export function ProjectPage() {
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <Go to="/" back className="btn-text -ml-2">← Tus proyectos</Go>
+        <Go to="/" back className="btn-text -ml-2">← Tus obras</Go>
         {project && (
           <div className="flex items-center gap-2">
             <button type="button" className="btn btn-quiet min-h-11" onClick={() => setSharing(true)}>Compartir</button>
-            <MenuButton label="Opciones del proyecto" onClick={() => setMenu(true)} />
+            <MenuButton label="Opciones de la obra" onClick={() => setMenu(true)} />
           </div>
         )}
       </div>
@@ -67,7 +68,8 @@ export function ProjectPage() {
         </ol>
       )}
       {!!project?.stages.length && <PurchasesLink project={project} />}
-      {project && <BottomSheet open={menu} onClose={() => setMenu(false)} title="Proyecto"><ProjectMenu project={project} onDone={() => setMenu(false)} onDownload={() => { setMenu(false); setDownloading(true); }} /></BottomSheet>}
+      {!!project?.stages.length && <AddPhotoBar key={id} projectId={id} />}
+      {project && <BottomSheet open={menu} onClose={() => setMenu(false)} title="Obra"><ProjectMenu project={project} onDone={() => setMenu(false)} onDownload={() => { setMenu(false); setDownloading(true); }} /></BottomSheet>}
       {project && <BottomSheet open={sharing} onClose={() => setSharing(false)} title={`Compartir ${project.name}`}><ShareSheet projectId={id} /></BottomSheet>}
       {project && <BottomSheet open={downloading} onClose={() => setDownloading(false)} title="Descargar obra"><DownloadSheet projectId={id} /></BottomSheet>}
       <BottomSheet open={adding} onClose={() => setAdding(false)} title="Agregar etapa">
@@ -118,8 +120,8 @@ function ProjectMenu({ project, onDone, onDownload }: { project: Project; onDone
       <button type="button" className="btn btn-quiet" onClick={() => void sendToTrash(`/projects/${project.id}`, `${project.name} está en la papelera.`, () => {
         setDirection('back');
         return navigate('/', { viewTransition: true });
-      })}>Enviar proyecto a la papelera</button>
-      <p className="text-sm text-muted">Puedes restaurarlo con todo su contenido durante 30 días.</p>
+      })}>Enviar obra a la papelera</button>
+      <p className="text-sm text-muted">Puedes restaurarla con todo su contenido durante 30 días.</p>
     </form>
   );
 }
@@ -141,22 +143,5 @@ function StageRow({ stage, projectId, projectName }: { stage: z.infer<typeof sta
       </div>
       <span aria-hidden="true" className="pr-1 text-xl text-muted transition-transform group-hover:translate-x-1">›</span>
     </Go>
-  );
-}
-
-function NewStageForm({ projectId, onDone }: { projectId: string; onDone: () => void }) {
-  const [name, setName] = useState('');
-  const create = useMutation({
-    mutationFn: () => api(stageSummary, 'POST', `/projects/${projectId}/stages`, { name }),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['data'] }); onDone(); },
-  });
-  return (
-    <form className="grid gap-4" onSubmit={(e: FormEvent) => { e.preventDefault(); create.mutate(); }}>
-      <label className="grid gap-1.5 font-medium">Nombre
-        <input className="field" required maxLength={120} data-autofocus value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <FormError error={create.error} />
-      <button className="btn btn-primary" disabled={create.isPending}>Agregar etapa</button>
-    </form>
   );
 }

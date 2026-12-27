@@ -20,8 +20,9 @@ Diseñar y construir el MVP de **Cotar**, PWA mobile-first para gestión visual,
 - Sprint 1 construido y probado en local contra PostgreSQL 18 y la cuenta real de Cloudinary. Falta publicarlo y probarlo en teléfonos.
 - Sprint 2 construido y probado en local: comparador, visor, edición, papelera, avance, notas y compras. Lo que falta está en `05-plan.md`.
 - Sprint 3 construido y probado en local: compartir, ZIP, segunda copia, purga, cuenta y PWA.
-- Publicación preparada y ensayada en local (`render.yaml`, `06-publicar.md`). Falta que la persona abra Neon, Resend y Render.
-- Código en el repositorio privado `tinnlaroli/cotar`; el CI corre en cada envío.
+- Publicada en https://cotar.onrender.com con Neon, Resend y Cloudinary (`render.yaml`, `06-publicar.md`).
+- Sencillez (26 dic 2026): primera vez guiada, `Agregar foto` desde el inicio, subida con detalles plegados, palabras más claras y ayuda ilustrada. Probado en local; falta observar a una persona mayor usándola.
+- Código en el repositorio público `tinnlaroli/cotar`; el CI corre en cada envío.
 
 ## Confirmado por la persona
 
@@ -29,6 +30,7 @@ Diseñar y construir el MVP de **Cotar**, PWA mobile-first para gestión visual,
 - Sprint 2 con visor deslizable y un catálogo de compras de materiales por etapa (22 dic 2026).
 - Quiere hosting gratuito. Propuesta sin confirmar: Render, Neon y Resend. La segunda copia va a una carpeta de su computadora; R2 queda como opción si quiere automatizarla.
 - Ya abrió su cuenta de Cloudinary.
+- Debe poder usarla alguien de 60 años. Pidió la guía y las mejoras de sencillez, **sin** agrandar la letra (26 dic 2026).
 
 ## Decisiones propuestas por Claude
 

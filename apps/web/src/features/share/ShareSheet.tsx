@@ -34,7 +34,7 @@ export function ShareSheet({ projectId }: { projectId: string }) {
         {share.publicPhotos === 1 ? 'Se verá 1 foto' : `Se verán ${share.publicPhotos} fotos`}
         {share.privatePhotos > 0 && `. ${plural(share.privatePhotos, 'privada queda oculta', 'privadas quedan ocultas')}`}.
       </p>
-      <p className="mt-1 text-sm text-muted">También la descripción del proyecto, y los textos y fechas de las fotos. No se comparten tus notas, compras ni la ubicación.</p>
+      <p className="mt-1 text-sm text-muted">También la descripción de la obra, y los textos y fechas de las fotos. No se comparten tus notas, compras ni la ubicación.</p>
     </div>
   );
   if (!share.enabled) {

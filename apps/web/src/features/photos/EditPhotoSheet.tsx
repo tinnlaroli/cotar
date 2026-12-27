@@ -46,7 +46,7 @@ export function EditPhotoSheet({ photo, projectId, onClosed }: { photo: Photo; p
         </label>
         {!valid && <p role="alert" className="text-sm font-medium">La fecha debe estar entre 1990 y hoy.</p>}
         <fieldset className="grid grid-cols-3 gap-2">
-          <legend className="mb-2 font-medium">Momento de la obra</legend>
+          <legend className="mb-2 font-medium">¿De cuándo es la foto?</legend>
           {PHOTO_TYPES.map((t) => (
             <label key={t} className="press grid min-h-11 cursor-pointer place-items-center rounded-xl border border-subtle font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
               <input type="radio" name="photo-type" className="sr-only" checked={t === type} onChange={() => setType(t)} />{TYPE_LABEL[t]}

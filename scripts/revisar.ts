@@ -27,12 +27,13 @@ try {
   check(code.status === 403, 'Rechaza peticiones de otros sitios');
 
   // Los límites cuentan por IP: debe ser la de quien visita, no la de un proxy ni la inventada.
-  const mine = /^ip=(.+)$/m.exec(await (await fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: AbortSignal.timeout(15_000) })).text())?.[1];
-  const chain = (body.forwarded ?? '').split(',').map((s) => s.trim());
-  const at = mine ? chain.lastIndexOf(mine) : -1;
-  if (body.ip === mine) check(true, 'Los límites distinguen a cada visitante');
-  else if (at >= 0) check(false, `Los límites no ven la IP correcta: pon TRUST_PROXY_HOPS=${chain.length - at} en Render`);
-  else check(body.ip !== forged, `No se pudo confirmar tu IP (quizá usas IPv6 o VPN); la app ve ${body.ip}`);
+  // Cada proxy agrega al final; quien visita queda justo después de la dirección inventada, si la conservan.
+  const chain = (body.forwarded ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const at = chain[0] === forged ? 1 : 0;
+  const visitor = chain[at];
+  if (!visitor) check(false, `No se pudo saber qué IP ven los límites; la app ve ${body.ip}`);
+  else check(body.ip === visitor, body.ip === visitor ? 'Los límites distinguen a cada visitante'
+    : `Los límites no ven la IP de quien visita: pon TRUST_PROXY_HOPS=${chain.length - at} en Render`);
 } catch (err) {
   check(false, `No respondió: ${(err as Error).message}`);
 }

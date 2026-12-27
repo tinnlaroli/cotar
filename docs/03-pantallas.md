@@ -4,8 +4,11 @@
 
 ```mermaid
 flowchart LR
-  L[Entrar con código] --> H[Home de proyectos]
-  H --> P[Proyecto]
+  L[Entrar con código] --> G[Primera vez guiada]
+  G --> H[Tus obras]
+  H --> A[Agregar foto]
+  A --> U
+  H --> P[Obra]
   H --> T[Papelera]
   P --> E[Etapa]
   P --> K[Compras]
@@ -36,12 +39,26 @@ flowchart LR
 
 WCAG AA pide 4.5 en texto y 3 en íconos. Los dos acentos **no sirven como color de texto ni de ícono suelto**: van como etiqueta rellena y siempre acompañados de palabra o forma. Los tokens quedan intactos.
 
-## 1. Home de proyectos
+## 0. Primera vez guiada (`/empezar`)
+
+Se abre sola una vez, cuando la cuenta no tiene obras; se puede saltar y repetir desde Ayuda.
+
+1. "¿Qué estás arreglando?" 2. "¿Qué parte va primero?" 3. "Guarda una foto de cómo está hoy".
+
+- Una pregunta por pantalla, botones grandes y opción de escribir otro nombre. Tocar una opción avanza.
+- Nada se crea hasta el paso 3. Volver a cambiar una respuesta corrige la misma obra, no crea otra.
+- Termina mostrando la foto con "Tu foto ya está guardada", solo después de verificarla.
+
+## 0b. Ayuda
+
+"Ayuda" está escrito en el encabezado, no solo con un ícono. Abre preguntas con pasos e ilustración, y muestra primero la que corresponde a la pantalla actual.
+
+## 1. Tus obras
 
 ```text
 ┌──────────────────────────────┐
 │ Cotar                    (M) │
-│ Tus proyectos                │
+│ Tus obras                │
 │ ┌──────────────────────────┐ │
 │ │      [ foto portada ]    │ │
 │ │ Casa Centro              │ │
@@ -55,8 +72,9 @@ WCAG AA pide 4.5 en texto y 3 en íconos. Los dos acentos **no sirven como color
 
 - **Progreso:** etapas terminadas entre etapas totales. Se muestra el conteo, no solo la barra.
 - **Portada:** la foto destacada más reciente; si no hay, la más reciente.
-- **Vacío:** "Empieza con tu primera obra. Crea un proyecto y agrega las fotos de cómo está hoy." → `Crear proyecto`.
-- **Nuevo proyecto:** nombre y etapas sugeridas para activar (Impermeabilización, Techo, Entrada, Cuartos, Limpieza, Pintura) o escribir otra.
+- **Vacío:** "Empieza con tu primera obra. Te guiamos en tres pasos hasta guardar tu primera foto." → `Empezar paso a paso`.
+- **Agregar foto:** botón fijo abajo. Propone la última etapa usada y deja cambiarla.
+- **Nueva obra:** nombre y etapas sugeridas para activar (Impermeabilización, Techo, Entrada, Cuartos, Limpieza, Pintura) o escribir otra.
 
 ## 2. Proyecto
 
@@ -75,7 +93,7 @@ Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de e
 │ ┌ Comparar ────────────────┐ │
 │ │  ANTES     ◂|▸   DESPUÉS │ │
 │ └──────────────────────────┘ │
-│ Antes 12 | Proceso 30 | Después 8
+│ Antes 12 | Durante 30 | Después 8
 │ ┌────┐┌────┐┌────┐           │
 │ │ ★  ││    ││ 🔒 │           │
 │ └────┘└────┘└────┘      (+)  │
@@ -104,7 +122,7 @@ Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de e
 ┌──────────────────────────────┐
 │ ─────                        │
 │ Agregar 8 fotos a Techo      │
-│ (Antes) (•Proceso) (Después) │
+│ (Antes) (•Durante) (Después) │
 │ ┌───┐ 14 dic 2026, 10:32     │
 │ │   │ Fecha de la cámara  ✎  │
 │ └───┘ Descripción (opcional) │
@@ -116,8 +134,9 @@ Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de e
 └──────────────────────────────┘
 ```
 
-- `FAB` → cámara o galería. El tipo arranca en la pestaña abierta.
-- Fechas dudosas (WhatsApp) primero, con etiqueta visible.
+- **A la vista:** la foto, de cuándo es y `Guardar foto`. Fecha y descripción quedan en `Cambiar fecha o descripción`, como en el dibujo.
+- Desde la etapa, el tipo arranca en la pestaña abierta; desde el inicio, según el avance de la etapa.
+- Una foto con fecha dudosa (WhatsApp) pregunta si es correcta. Con varias se avisa y se pueden revisar después. Recién tomada con la cámara no se pregunta.
 - Repetidas: "2 fotos ya están en Techo" con `Omitir` y `Subir de todos modos`. Si están en la papelera, ofrece `Restaurar`.
 - Tres subidas simultáneas; cada foto falla o se reintenta por separado.
 - El sheet se puede minimizar, pero en el MVP la app debe seguir abierta. Se avisa: "Mantén Cotar abierta hasta terminar". iOS no permite confiar en subidas en segundo plano.
@@ -128,12 +147,12 @@ Encabezado con nombre, ubicación, progreso y `Compartir`. Debajo, la lista de e
 |---|---|---|
 | En cola | En espera | Aún no sale del teléfono |
 | Subiendo | Subiendo 45 % | En camino a Cloudinary |
-| Verificando | Verificando | Falta que la API confirme |
-| Respaldada | ✓ Respaldada | La API comprobó el archivo en Cloudinary |
-| Reducida | ✓ Respaldada en tamaño reducido | `is_original = false` |
+| Verificando | Comprobando que llegó bien | Falta que la API confirme |
+| Respaldada | ✓ Guardada en Techo | La API comprobó el archivo en Cloudinary |
+| Reducida | ✓ Guardada en Techo, en tamaño reducido | `is_original = false` |
 | Error | No se subió · Reintentar | |
 
-Solo los dos estados con ✓ cuentan como respaldo. Al terminar **todas**: "8 fotos respaldadas. Conserva también las fotos en tu teléfono: aún falta la segunda copia." Solo el panel de cuenta dice "Ya puedes borrarlas de tu teléfono", y solo si **todas** tienen segunda copia; si alguna quedó reducida, lo avisa. Cotar nunca borra fotos del teléfono.
+Solo los dos estados con ✓ cuentan como respaldo. Al terminar **todas**: "Tus 8 fotos ya están guardadas. Conserva también las fotos en tu teléfono: aún falta la segunda copia." Solo el panel de cuenta dice "Ya puedes borrarlas de tu teléfono", y solo si **todas** tienen segunda copia; si alguna quedó reducida, lo avisa. Cotar nunca borra fotos del teléfono.
 
 ## 6. Detalle de foto
 

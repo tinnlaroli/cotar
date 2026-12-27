@@ -10,7 +10,7 @@ import { showToast } from '../../lib/toast.ts';
 import { restore } from '../../lib/trash.ts';
 
 const KIND: Record<TrashKind, { path: string; label: string }> = {
-  project: { path: 'projects', label: 'Proyecto' }, stage: { path: 'stages', label: 'Etapa' },
+  project: { path: 'projects', label: 'Obra' }, stage: { path: 'stages', label: 'Etapa' },
   photo: { path: 'photos', label: 'Foto' }, purchase: { path: 'purchases', label: 'Compra' },
 };
 
@@ -18,12 +18,12 @@ export function TrashPage() {
   const { data, error, refetch } = useQuery(trashQuery);
   return (
     <>
-      <Go to="/" back className="btn-text -ml-2">← Tus proyectos</Go>
+      <Go to="/" back className="btn-text -ml-2">← Tus obras</Go>
       <h1 className="mt-1 text-3xl">Papelera</h1>
       <p className="mt-1 mb-6 text-muted">Todo lo que borras se puede restaurar durante 30 días.</p>
       {error && !data ? <ErrorState error={error} onRetry={() => void refetch()} />
         : !data ? <RowsSkeleton label="Cargando la papelera" />
-          : !data.items.length ? <EmptyState title="La papelera está vacía" body="Aquí aparecerán las fotos, etapas, compras y proyectos que borres." />
+          : !data.items.length ? <EmptyState title="La papelera está vacía" body="Aquí aparecerán las fotos, etapas, compras y obras que borres." />
             : (
               <ul className="divide-y divide-subtle overflow-hidden rounded-2xl border border-subtle bg-surface">
                 {data.items.map((item, i) => <li key={item.id} className="rise" style={order(i)}><Row item={item} /></li>)}

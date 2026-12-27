@@ -1,6 +1,6 @@
 import { PHOTO_TYPES, type PhotoType, type StageDetail } from '@cotar/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { queryClient } from '../../app/query.ts';
 import { Go } from '../../components/Go.tsx';
@@ -10,15 +10,16 @@ import { formatMoney, plural, TYPE_LABEL } from '../../lib/format.ts';
 import { setDirection } from '../../lib/motion.ts';
 import { meQuery, pairsQuery, photosQuery, projectQuery, purchasesQuery, stageQuery } from '../../lib/queries.ts';
 import { refresh, sendToTrash } from '../../lib/trash.ts';
+import { PickButtons, type Picked } from '../add-photo/PickButtons.tsx';
 import { PhotoGrid } from '../photos/PhotoGrid.tsx';
 import { UploadSheet } from '../upload/UploadSheet.tsx';
 import { StageNotes } from './StageNotes.tsx';
 import { StageStatus } from './StageStatus.tsx';
 
-const TAB: Record<string, PhotoType> = { antes: 'BEFORE', proceso: 'PROGRESS', despues: 'AFTER' };
-const SLUG: Record<PhotoType, string> = { BEFORE: 'antes', PROGRESS: 'proceso', AFTER: 'despues' };
+// `proceso` es el nombre anterior: los enlaces guardados siguen abriendo.
+const TAB: Record<string, PhotoType> = { antes: 'BEFORE', durante: 'PROGRESS', proceso: 'PROGRESS', despues: 'AFTER' };
+const SLUG: Record<PhotoType, string> = { BEFORE: 'antes', PROGRESS: 'durante', AFTER: 'despues' };
 const PILL: Record<PhotoType, string> = { BEFORE: 'bg-before', PROGRESS: 'bg-selected', AFTER: 'bg-brand' };
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 
 export function StagePage() {
   const { id = '' } = useParams();
@@ -27,9 +28,7 @@ export function StagePage() {
   const index = PHOTO_TYPES.indexOf(type);
   const [slide, setSlide] = useState('');
   const [menu, setMenu] = useState(false);
-  const [files, setFiles] = useState<File[] | null>(null);
-  const gallery = useRef<HTMLInputElement>(null);
-  const camera = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
   // La pantalla anterior ya conocía estos nombres: el encabezado no espera a la red.
   const known = useLocation().state as { name?: string; projectName?: string; projectId?: string } | null;
   const maxUploadBytes = useQuery(meQuery).data?.maxUploadBytes;
@@ -44,10 +43,6 @@ export function StagePage() {
   const name = stage?.name ?? known?.name;
   const projectName = stage?.projectName ?? known?.projectName;
   const projectId = stage?.projectId ?? known?.projectId;
-  const pick = (input: HTMLInputElement) => {
-    if (input.files?.length) setFiles([...input.files]);
-    input.value = ''; // Permite elegir otra vez el mismo archivo.
-  };
   const select = (t: PhotoType) => {
     if (t === type) return;
     setSlide(PHOTO_TYPES.indexOf(t) > index ? 'from-right' : 'from-left');
@@ -92,17 +87,12 @@ export function StagePage() {
       <div key={type} className={slide}><PhotoGrid stageId={id} type={type} projectId={projectId} expected={stage?.counts[type]} /></div>
 
       <div className="vt-bar fixed inset-x-0 bottom-0 z-10 border-t border-subtle bg-canvas/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-md gap-3">
-          <button type="button" className="btn btn-quiet flex-1" disabled={!stage} onClick={() => camera.current?.click()}>Tomar foto</button>
-          <button type="button" className="btn btn-primary flex-1" disabled={!stage} onClick={() => gallery.current?.click()}>Elegir fotos</button>
-        </div>
-        <input ref={gallery} type="file" hidden multiple accept={ACCEPT} aria-label="Elegir fotos" onChange={(e) => pick(e.target)} />
-        <input ref={camera} type="file" hidden accept="image/*" capture="environment" aria-label="Tomar foto" onChange={(e) => pick(e.target)} />
+        <div className="mx-auto max-w-md"><PickButtons disabled={!stage} onPick={setPicked} /></div>
       </div>
       {stage && <BottomSheet open={menu} onClose={() => setMenu(false)} title="Etapa"><StageMenu stage={stage} onDone={() => setMenu(false)} /></BottomSheet>}
-      {files && stage && maxUploadBytes && (
-        <UploadSheet files={files} stageId={id} stageName={stage.name} defaultType={type}
-          maxBytes={maxUploadBytes} onClosed={() => setFiles(null)} />
+      {picked && stage && maxUploadBytes && (
+        <UploadSheet files={picked.files} fromCamera={picked.fromCamera} stageId={id} stageName={stage.name} defaultType={type}
+          maxBytes={maxUploadBytes} onClosed={() => setPicked(null)} />
       )}
     </>
   );

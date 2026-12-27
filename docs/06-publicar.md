@@ -51,7 +51,7 @@ Tu familia no necesita cuenta: ve la obra con el enlace para compartir. Para que
 npm run revisar -- https://TU-DIRECCION.onrender.com
 ```
 
-Si pide cambiar `TRUST_PROXY_HOPS`, hazlo en Render → **Environment**, guarda y repite. Escribe también el valor en `render.yaml`, o la siguiente sincronización lo regresa.
+En Render el valor medido es 3 y ya está en `render.yaml`. Si pide cambiar `TRUST_PROXY_HOPS`, hazlo en Render → **Environment**, guarda y repite. Escribe también el valor en `render.yaml`, o la siguiente sincronización lo regresa.
 
 Luego, en el teléfono: abre la dirección, entra con tu correo, sube una foto, comparte la obra y abre el enlace en otro aparato.
 

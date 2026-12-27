@@ -35,7 +35,7 @@ export function LoginPage() {
       <p className="mt-2 text-muted">
         {step === 'email' ? 'Entra con tu correo. Te mandamos un código, sin contraseñas.'
           : askName ? 'Es tu primera vez aquí. Con tu nombre queda lista tu cuenta.'
-            : <>Si <strong className="break-all text-ink">{email}</strong> puede entrar, le llegará un código de 6 dígitos.</>}
+            : <>Si <strong className="break-all text-ink">{email}</strong> puede entrar, le llegará un código de 6 dígitos. Si no lo ves, búscalo en correo no deseado.</>}
       </p>
       <form onSubmit={submit} className="mt-8 grid gap-4">
         {step === 'email' && (

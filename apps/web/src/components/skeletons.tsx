@@ -8,7 +8,7 @@ const Loading = ({ label, children }: { label: string; children: ReactNode }) =>
 
 // Cada esqueleto mide lo mismo que su contenido, para que nada salte al cargar.
 export const ProjectsSkeleton = () => (
-  <Loading label="Cargando tus proyectos">
+  <Loading label="Cargando tus obras">
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {[0, 1, 2].map((i) => (
         <div key={i} style={order(i)} className="overflow-hidden rounded-2xl border border-subtle bg-surface">

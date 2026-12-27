@@ -698,3 +698,15 @@ test('producción no arranca sin correo, https ni lista de acceso, y no muestra 
     return true;
   });
 });
+
+test('producción no arranca con la llave maestra de la base ni con accesos cruzados', () => {
+  const env = {
+    ...baseEnv, ...pgServer.env, NODE_ENV: 'production', APP_ORIGIN: 'https://cotar.example.test',
+    RESEND_API_KEY: 're_x', MAIL_FROM: 'Cotar <a@example.test>', ALLOWED_EMAILS: 'a@example.test',
+  };
+  assert.doesNotThrow(() => loadConfig(env));
+  const wrong: Record<string, string> = { DATABASE_URL_APP: pgServer.adminUrl, DATABASE_URL_PUBLIC: env.DATABASE_URL_APP, DATABASE_URL_SYSTEM: 'no-es-una-direccion' };
+  for (const [key, value] of Object.entries(wrong)) {
+    assert.throws(() => loadConfig({ ...env, [key]: value }), (err: Error) => err.message.includes(key) && !err.message.includes(value));
+  }
+});

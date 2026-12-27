@@ -1,6 +1,6 @@
 import type { PhotoType, StageStatus, TakenAtSource } from '@cotar/shared';
 
-export const TYPE_LABEL: Record<PhotoType, string> = { BEFORE: 'Antes', PROGRESS: 'Proceso', AFTER: 'Después' };
+export const TYPE_LABEL: Record<PhotoType, string> = { BEFORE: 'Antes', PROGRESS: 'Durante', AFTER: 'Después' };
 export const STATUS_LABEL: Record<StageStatus, string> = {
   TODO: 'Por iniciar', IN_PROGRESS: 'En proceso', DONE: 'Terminada',
 };

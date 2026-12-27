@@ -11,6 +11,7 @@ import { queryClient } from './app/query.ts';
 import { Loader } from './components/Loader.tsx';
 import { EmptyState } from './components/ui.tsx';
 import { ComparePage } from './features/compare/ComparePage.tsx';
+import { GuidePage } from './features/guide/GuidePage.tsx';
 import { HomePage } from './features/projects/HomePage.tsx';
 import { ProjectPage } from './features/projects/ProjectPage.tsx';
 import { PurchasesPage } from './features/purchases/PurchasesPage.tsx';
@@ -29,12 +30,13 @@ const router = createBrowserRouter([{ path: '/s/:token', element: page(<PublicSh
   element: <App />,
   children: [
     { path: '/', element: <HomePage /> },
+    { path: '/empezar', element: <GuidePage /> },
     { path: '/proyectos/:id', element: <ProjectPage /> },
     { path: '/proyectos/:id/compras', element: <PurchasesPage /> },
     { path: '/etapas/:id', element: <StagePage /> },
     { path: '/etapas/:id/comparar', element: <ComparePage /> },
     { path: '/papelera', element: <TrashPage /> },
-    { path: '*', element: <EmptyState title="Esta página no existe" body="Vuelve al inicio para ver tus proyectos." /> },
+    { path: '*', element: <EmptyState title="Esta página no existe" body="Vuelve al inicio para ver tus obras." /> },
   ],
 }]);
 router.subscribe(syncHistory);

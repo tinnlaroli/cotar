@@ -31,7 +31,7 @@ export function projectRoutes(app: FastifyInstance, { db, cloudinary, requireSes
     const body = createProjectBody.parse(req.body);
     const project = await db.withUser(req.userId, async (tx) => {
       const { n } = (await tx.query('SELECT count(*)::int AS n FROM projects')).rows[0];
-      if (n >= MAX_PROJECTS) throw new AppError(409, 'LIMIT_REACHED', `Llegaste al máximo de ${MAX_PROJECTS} proyectos.`);
+      if (n >= MAX_PROJECTS) throw new AppError(409, 'LIMIT_REACHED', `Llegaste al máximo de ${MAX_PROJECTS} obras.`);
       const { id } = (await tx.query(
         'INSERT INTO projects (owner_id, name, description, location) VALUES ($1, $2, $3, $4) RETURNING id',
         [req.userId, body.name, body.description || null, body.location || null])).rows[0];

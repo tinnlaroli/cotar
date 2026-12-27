@@ -65,6 +65,17 @@ Cada sprint termina con algo usable en un teléfono real y solo se cierra si cum
 - [ ] Lista de `04-seguridad.md` verificada contra la implementación.
 - [ ] Una obra real completa usada de principio a fin.
 
+## Sencillez · Que la use alguien de 60 años
+
+- Primera vez guiada en tres preguntas; `Agregar foto` desde el inicio y la obra; subida con detalles plegados.
+- Vocabulario único: "obra" en vez de "proyecto", "Durante" en vez de "Proceso", "Guardada" en vez de "Respaldada".
+- Ayuda ilustrada en todas las pantallas.
+
+**Estado (26 dic 2026):** construido y probado en local.
+
+**Puerta de salida**
+- [ ] Una persona de unos 60 años guarda una foto sin ayuda y sabe dónde quedó.
+
 ## Si hay que recortar
 
 Se puede mover a después, en este orden: reordenar etapas, selección múltiple, caducidad del enlace, título de pares.
